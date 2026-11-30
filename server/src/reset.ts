@@ -29,8 +29,11 @@ async function main() {
   await prisma.outbox.deleteMany();
   await prisma.ledgerEntry.deleteMany();
   await prisma.ledgerOp.deleteMany();
+  // 抽卡历史是业务数据，必须一起清：
+  // 不清的话重置后冷却期还挂着，刚做完的任务 14 天内抽不到。
+  await prisma.taskDraw.deleteMany();
   // 系统任务是「模板池」，不是业务数据：全部删掉后按原表重新灌一遍，
-  // 保证每次重置后 36 条模板都在、都是 pending。
+  // 保证每次重置后 72 条模板都在、都是 pending。
   await prisma.task.deleteMany();
   for (const u of USERS) {
     for (const t of SYSTEM_TASKS) {
@@ -43,6 +46,11 @@ async function main() {
           description: t.description,
           reward: t.reward,
           status: 'pending',
+          taskType: t.type,
+          duration: t.duration,
+          scene: t.scene,
+          budget: t.budget,
+          load: t.load,
         },
       });
     }

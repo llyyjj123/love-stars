@@ -1,6 +1,8 @@
 import { PrismaClient } from '@prisma/client';
 import { AppError } from './ledger';
 import { transfer, reconcile } from './repository';
+import { pickSystemTask, templateIdOf, DRAW_WINDOW } from './draw';
+import { taskById } from './system-tasks';
 
 /**
  * Prisma 版业务服务
@@ -166,29 +168,67 @@ export class PrismaService {
    * 用户看到后可以选择「加入我的任务」「换一个」「算了」。
    * exclude 是客户端已经看过、这次不想再看到的 id。
    */
-  async drawSystemTask(userId: string, exclude: string[] = []) {
-    const where = {
-      origin: 'system',
-      assigneeId: userId,
-      status: 'pending',
-      ...(exclude.length ? { id: { notIn: exclude } } : {}),
-    };
-    let pool = await this.prisma.task.findMany({ where, select: { id: true } });
+  async drawSystemTask(userId: string, exclude: string[] = [], scene?: 'R' | 'L') {
+    // 池子：模板池里的 system 任务
+    const rows = await this.prisma.task.findMany({
+      where: { origin: 'system', assigneeId: userId, status: 'pending' },
+      select: { id: true, taskType: true, scene: true, load: true },
+    });
+    if (rows.length === 0) return null;
 
-    // 本轮全看完了：洗牌重来，否则用几个月就没任务可抽
-    if (pool.length === 0 && exclude.length > 0) {
-      pool = await this.prisma.task.findMany({
-        where: { origin: 'system', assigneeId: userId, status: 'pending' },
-        select: { id: true },
-      });
-      if (pool.length === 0) return null;
-      const reshuffled = pool[Math.floor(Math.random() * pool.length)];
-      return this.prisma.task.findUnique({ where: { id: reshuffled.id } });
-    }
-    if (pool.length === 0) return null;
+    // 历史：最近 DRAW_WINDOW 条「加入」记录，倒序。
+    // 用 TaskDraw 而不是 Task.status，因为任务确认后要回池子，
+    // 状态本身不再能表达「最近抽过什么」。
+    const history = await this.prisma.taskDraw.findMany({
+      where: { userId },
+      orderBy: { createdAt: 'desc' },
+      take: DRAW_WINDOW,
+      select: { templateId: true, taskType: true, load: true, createdAt: true },
+    });
 
-    const picked = pool[Math.floor(Math.random() * pool.length)];
+    const candidates = rows.map((r) => ({
+      id: r.id,
+      templateId: templateIdOf(r.id),
+      taskType: (r.taskType ?? 'MEM') as any,
+      scene: (r.scene ?? 'B') as any,
+      load: (r.load ?? 'light') as any,
+    }));
+
+    const picked = pickSystemTask(candidates, history, { exclude, scene });
+    if (!picked) return null;
     return this.prisma.task.findUnique({ where: { id: picked.id } });
+  }
+
+  /**
+   * 系统任务确认后回池（落地方案 2.4 的方案 B）。
+   *
+   * 做法：**不**把已确认的行改回 pending（那会丢历史，账本也对不上），
+   * 而是克隆一条新的 pending 行回池子。冷却期由 TaskDraw 管：
+   * 14 天内不会再抽到同一模板，所以不会出现「刚做完又抽到」。
+   *
+   * 这样池子永不枯竭，历史也完整保留（「已完成」列表里仍能看到做过的每一条）。
+   */
+  private async recycleSystemTask(tx: any, row: any) {
+    const template = taskById(templateIdOf(row.id));
+    // 模板被下架（从 SYSTEM_TASKS 删掉）就不再回池
+    if (!template) return;
+    const newId = `${template.id}-r${Math.random().toString(36).slice(2, 8)}`;
+    await tx.task.create({
+      data: {
+        id: newId,
+        origin: 'system',
+        assigneeId: row.assigneeId,
+        title: template.title,
+        description: template.description,
+        reward: template.reward,
+        status: 'pending',
+        taskType: template.type,
+        duration: template.duration,
+        scene: template.scene,
+        budget: template.budget,
+        load: template.load,
+      },
+    });
   }
 
   /** 把预览的任务真正加入「我在做」 */
@@ -212,6 +252,17 @@ export class PrismaService {
           deadlineAt: null,
           confirmedAt: null,
           confirmedBy: null,
+        },
+      });
+      // 抽卡历史：冷却期、类型配额、深度间隔都靠这张表。
+      // 放在 join 而不是 draw 里，是因为 draw 只是预览、不写库。
+      await tx.taskDraw.create({
+        data: {
+          userId,
+          taskId,
+          templateId: templateIdOf(taskId),
+          taskType: t.taskType ?? 'MEM',
+          load: t.load ?? 'light',
         },
       });
       await tx.outbox.create({ data: { event: 'task.assigned', toUserId: userId, payload: { taskId } } });
@@ -340,6 +391,9 @@ export class PrismaService {
           where: { id: taskId },
           data: { status: 'confirmed', confirmedAt: new Date(), confirmedBy: operatorId },
         });
+        // 系统任务确认后回池（方案 B）：这一行保留为历史，另克隆一条 pending 回池子。
+        // 冷却期由 TaskDraw 控制，所以不会马上又抽到同一条。
+        if (origin === 'system') await this.recycleSystemTask(tx, t);
         await tx.outbox.create({ data: { event: 'task.confirmed', toUserId: assigneeId, payload: { taskId } } });
         return updated;
       }
@@ -548,6 +602,7 @@ export class PrismaService {
             where: { id: row.id },
             data: { status: 'confirmed', confirmedAt: new Date(), confirmedBy: 'system' },
           });
+          if (row.origin === 'system') await this.recycleSystemTask(tx, row);
           await tx.outbox.create({
             data: { event: 'task.auto_confirmed', toUserId: row.assigneeId, payload: { taskId: row.id, afterDays: days } },
           });

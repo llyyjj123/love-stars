@@ -126,6 +126,12 @@ model Task {
   reward         Int
   status         String   @default("assigned")
   // pending|assigned|accepted|submitted|confirmed|declined|abandoned|cancelled|expired
+  // ---- 模板标签（仅 origin='system' 的行有值；custom 任务为 null）----
+  taskType       String?    // AFF|TOG|SVC|MEM|SELF|COMM
+  duration       String?    // S|M|L
+  scene          String?    // R|L|B
+  budget         Int?       // 预算（元）
+  load           String?    // light|deep
   expiresAt      DateTime?  // P-44 预留，不启用
   timeLimitHours Int?       // 时限（小时），null = 不限时
   acceptedAt     DateTime?  // 接受时间，计时起点
@@ -140,6 +146,21 @@ model Task {
 
   @@index([status, submittedAt])
   @@index([assigneeId, status])
+}
+
+// ---------- 抽卡历史（分层配额 / 冷却期 / 防重复的数据来源）----------
+// 每次「抽到并加入」写一行；只记录 system 任务，custom 任务不进这个表。
+model TaskDraw {
+  id        String   @id @default(uuid())
+  userId    String
+  taskId    String
+  templateId String  // sys-NN，跨轮次统计用（taskId 带 slot 后缀）
+  taskType  String   // 冗余一份，避免统计时 join Task
+  load      String   // light | deep
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([userId, templateId])
 }
 
 // ---------- 送星星 ----------

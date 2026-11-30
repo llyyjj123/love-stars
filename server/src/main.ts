@@ -173,15 +173,19 @@ async function bootstrap() {
   for (const user of USERS) {
     for (const template of SYSTEM_TASKS) {
       const id = `${template.id}-${user.slot}`;
+      const tags = {
+        taskType: template.type, duration: template.duration, scene: template.scene,
+        budget: template.budget, load: template.load,
+      };
       await prisma.task.upsert({
         where: { id },
         create: {
           id, origin: 'system', assigneeId: user.id,
           title: template.title, description: template.description, reward: template.reward,
-          status: 'pending',
+          status: 'pending', ...tags,
         },
         update: {
-          title: template.title, description: template.description, reward: template.reward,
+          title: template.title, description: template.description, reward: template.reward, ...tags,
         },
       });
     }
@@ -310,7 +314,10 @@ const server = createServer(async (req, res) => {
     if (path === '/tasks/draw' && method === 'POST') {
       const b = await readBody(req);
       const exclude = Array.isArray(b.exclude) ? b.exclude.map(String) : [];
-      const task = await svc.drawSystemTask(me, exclude);
+      // scene 可选：'R' 只看线上任务 / 'L' 只看线下。不传 = 不过滤。
+      // 客户端 P5 才会传，现在留好口子，旧 APK 不传也不受影响。
+      const scene = b.scene === 'R' || b.scene === 'L' ? b.scene : undefined;
+      const task = await svc.drawSystemTask(me, exclude, scene);
       return ok(res, task);
     }
     const joinM = /^\/tasks\/([^/]+)\/join$/.exec(path);

@@ -581,3 +581,67 @@ test('最终对账：sum(balance) = 0，数字自洽', async () => {
   assert.equal(r.netIssued, r.totalIssued - r.burned);
   assert.equal(r.circulating + r.escrowed, r.netIssued);
 });
+
+test('系统任务确认后回池：克隆一条 pending 行，原行保留为历史', async () => {
+  // 用一个真实模板 id，回收逻辑要靠它反查 SYSTEM_TASKS
+  const tplId = 'sys-01-' + Date.now();
+  const tpl = await prisma.task.create({
+    data: {
+      id: tplId,
+      origin: 'system',
+      assigneeId: 'user-a',
+      title: '给 TA 发一段走心语音',
+      description: '测试',
+      reward: 1,
+      status: 'pending',
+      taskType: 'AFF',
+      duration: 'S',
+      scene: 'R',
+      budget: 0,
+      load: 'light',
+    },
+  });
+  await svc.joinSystemTask(tpl.id, 'user-a');
+  await svc.taskAction(tpl.id, 'user-a', 'accept');
+  await svc.taskAction(tpl.id, 'user-a', 'submit', { note: '做完了' });
+  const before = await svc.balanceOf('user-a');
+  await svc.taskAction(tpl.id, 'user-b', 'confirm');
+
+  // 原行保留为 confirmed（历史不丢）
+  const done = await prisma.task.findUnique({ where: { id: tpl.id } });
+  assert.equal(done?.status, 'confirmed');
+  // 星星到账
+  assert.equal(await svc.balanceOf('user-a'), before + 1);
+
+  // 池子里多了一条同模板的 pending 行
+  const clones = await prisma.task.findMany({
+    where: { assigneeId: 'user-a', origin: 'system', status: 'pending', id: { startsWith: 'sys-01-r' } },
+  });
+  assert.ok(clones.length >= 1, '确认后应该克隆一条 pending 回池');
+  assert.equal(clones[0].taskType, 'AFF');
+  assert.equal(clones[0].reward, 1);
+
+  // 抽卡历史有记录（冷却期靠它）
+  const draw = await prisma.taskDraw.findFirst({ where: { taskId: tpl.id } });
+  assert.ok(draw, 'join 应该写一条 TaskDraw');
+  assert.equal(draw?.templateId, 'sys-01');
+});
+
+test('抽卡历史影响下一次抽取：刚抽过的不会立刻再抽到', async () => {
+  await prisma.taskDraw.deleteMany({ where: { userId: 'user-a' } });
+  const svcDraw = [];
+  for (let i = 0; i < 5; i++) {
+    const t = await svc.drawSystemTask('user-a');
+    if (!t) break;
+    svcDraw.push(t.id);
+    await svc.joinSystemTask(t.id, 'user-a');
+  }
+  assert.ok(svcDraw.length >= 1, '应该能抽到任务');
+  // 再抽 5 次，不能出现刚加入过的
+  for (let i = 0; i < 5; i++) {
+    const t = await svc.drawSystemTask('user-a');
+    if (!t) break;
+    assert.ok(!svcDraw.includes(t.id), '冷却期内重复抽到 ' + t.id);
+  }
+});
+
