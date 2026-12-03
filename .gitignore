@@ -102,3 +102,6 @@ LoveStars-*.apk
 # ---------- 临时产物（素材核对截图 / 报告） ----------
 app/_shots/
 app/_asset-check.html
+
+# ---------- Flutter golden 测试失败产物 ----------
+app/test/failures/

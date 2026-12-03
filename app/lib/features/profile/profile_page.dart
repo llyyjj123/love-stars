@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/couple.dart';
 import '../../core/theme/tokens.dart';
+import '../../widgets/app_icon.dart';
 import '../../data/providers/providers.dart';
 import '../../widgets/app_card.dart';
+import '../../widgets/brutal_button.dart';
+import '../../widgets/brutal_tag.dart';
 import '../../widgets/gradient_scaffold.dart';
 
 class ProfilePage extends ConsumerWidget {
@@ -23,11 +27,25 @@ class ProfilePage extends ConsumerWidget {
           Row(
             children: [
               const Expanded(
-                child: Text('我们', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: AppColors.text)),
+                child: Text('我们', style: AppText.pageTitle),
               ),
-              IconButton(
-                onPressed: () => context.push('/me/settings'),
-                icon: const Icon(Icons.settings_outlined),
+              GestureDetector(
+                onTap: () => context.push('/me/settings'),
+                child: Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(AppRadius.tag),
+                    border: Border.all(
+                        color: AppColors.ink, width: AppStroke.base),
+                    boxShadow: AppShadow.tagList,
+                  ),
+                  child: Center(
+                    child: AppIcon(AppIcons.settings,
+                        size: 19, color: AppColors.ink),
+                  ),
+                ),
               ),
             ],
           ),
@@ -35,21 +53,15 @@ class ProfilePage extends ConsumerWidget {
 
           // 情侣卡
           AppCard(
-            color: AppColors.pinkSoft,
+            color: AppColors.soft,
             child: Column(
               children: [
                 Row(
                   children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(999)),
-                      child: const Row(
-                        children: [
-                          Icon(Icons.favorite, size: 10, color: AppColors.brand),
-                          SizedBox(width: 4),
-                          Text('我们', style: TextStyle(fontSize: 11, color: AppColors.brand)),
-                        ],
-                      ),
+                    const BrutalTag(
+                      label: '我们',
+                      tone: BrutalTagTone.primary,
+                      dot: true,
                     ),
                     const Spacer(),
                     Text(_daysTogetherLabel(ref), style: AppText.caption),
@@ -60,9 +72,12 @@ class ProfilePage extends ConsumerWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     _avatar(session?.user?.displayName ?? '我', true),
-                    const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 28),
-                      child: Icon(Icons.favorite, size: 16, color: AppColors.pink),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 24),
+                      child: SvgPicture.asset(
+                        'assets/stickers/sticker-heart.svg',
+                        width: 26,
+                      ),
                     ),
                     _avatar(session?.partner?.displayName ?? 'TA', false),
                   ],
@@ -70,49 +85,56 @@ class ProfilePage extends ConsumerWidget {
                 const SizedBox(height: 12),
                 const Text('把普通的一天，过成我们的小日子。', style: AppText.label),
                 const SizedBox(height: 16),
-                const Divider(height: 1, color: AppColors.border),
+                const Divider(height: 1, color: AppColors.soft),
                 const SizedBox(height: 12),
                 both.when(
                   data: (w) => Row(
                     children: [
                       Expanded(child: _stat('我的小星星', '${w['mine']}', '颗')),
                       Expanded(child: _stat('TA 的小星星', '${w['partner']}', '颗')),
-                      Expanded(child: _stat('本周我', _weekGain(ref), '', color: AppColors.goldDeep)),
+                      Expanded(child: _stat('本周我', _weekGain(ref), '', color: AppColors.sunnyDeep)),
                     ],
                   ),
-                  loading: () => const SizedBox(height: 40, child: Center(child: CircularProgressIndicator(strokeWidth: 2))),
-                  error: (e, _) => Text('$e', style: const TextStyle(fontSize: 11, color: Colors.redAccent)),
+                  loading: () => const _StatLoading(),
+                  error: (e, _) => GestureDetector(
+                    onTap: () => ref.invalidate(bothWalletsProvider),
+                    child: const Text(
+                      '数据没取到，点此重试',
+                      style: TextStyle(fontSize: 12, color: AppColors.coral),
+                    ),
+                  ),
                 ),
               ],
             ),
           ),
           const SizedBox(height: 12),
 
-          // 送星星
-          ElevatedButton.icon(
+          // 送星星 / 账本
+          BrutalButton(
+            label: '送 TA 星星',
+            icon: Icons.favorite,
             onPressed: () => context.push('/me/gift'),
-            icon: const Icon(Icons.favorite, size: 16),
-            label: const Text('送 TA 星星'),
           ),
           const SizedBox(height: 10),
-          OutlinedButton(
+          BrutalButton(
+            label: '星星账本',
+            tone: BrutalButtonTone.secondary,
             onPressed: () => context.push('/me/ledger'),
-            child: const Text('星星账本'),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
 
           // 菜单
           AppCard(
             padding: EdgeInsets.zero,
             child: Column(
               children: [
-                _menuItem(context, Icons.sticky_note_2_outlined, '小纸条', '送星星时写下的话', '/me/notes'),
-                const Divider(height: 1, color: AppColors.border),
-                _menuItem(context, Icons.receipt_long, '星星账本', '每一颗都有来处', '/me/ledger'),
-                const Divider(height: 1, color: AppColors.border),
-                _menuItem(context, Icons.checklist, '我的任务', '我发布的和我在做的', '/me/tasks'),
-                const Divider(height: 1, color: AppColors.border),
-                _menuItem(context, Icons.card_giftcard, '我的兑换', '用星星换的小确幸',
+                _menuItem(context, AppIcons.stickyNote, '小纸条', '送星星时写下的话', '/me/notes'),
+                const Divider(height: 1, color: AppColors.soft),
+                _menuItem(context, AppIcons.receiptLong, '星星账本', '每一颗都有来处', '/me/ledger'),
+                const Divider(height: 1, color: AppColors.soft),
+                _menuItem(context, AppIcons.checklist, '我的任务', '我发布的和我在做的', '/me/tasks'),
+                const Divider(height: 1, color: AppColors.soft),
+                _menuItem(context, AppIcons.gift, '我的兑换', '用星星换的小确幸',
                     myRedemptions.value?.isEmpty == true ? '/items' : '/items'),
               ],
             ),
@@ -121,12 +143,17 @@ class ProfilePage extends ConsumerWidget {
 
           const SizedBox(height: 16),
 
-          TextButton(
-            onPressed: () async {
-              await ref.read(sessionProvider.notifier).logout();
-              if (context.mounted) context.go('/login');
-            },
-            child: const Text('退出登录', style: TextStyle(color: AppColors.text3, fontSize: 13)),
+          Center(
+            child: TextButton(
+              onPressed: () async {
+                await ref.read(sessionProvider.notifier).logout();
+                if (context.mounted) context.go('/login');
+              },
+              child: const Text(
+                '退出登录',
+                style: TextStyle(color: AppColors.text3, fontSize: 13),
+              ),
+            ),
           ),
         ],
       ),
@@ -154,14 +181,20 @@ class ProfilePage extends ConsumerWidget {
           width: 62,
           height: 62,
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: isMe ? AppColors.sunny : AppColors.soft,
             shape: BoxShape.circle,
-            border: Border.all(color: isMe ? AppColors.gold : AppColors.pink, width: 2),
+            border: Border.all(color: AppColors.ink, width: AppStroke.strong),
+            boxShadow: AppShadow.tagList,
           ),
           child: Center(
             child: Text(
               name.isEmpty ? '★' : name.substring(0, 1),
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: isMe ? AppColors.goldDeep : AppColors.brand),
+              style: const TextStyle(
+                fontFamily: AppFont.display,
+                fontSize: 24,
+                fontWeight: FontWeight.w700,
+                color: AppColors.ink,
+              ),
             ),
           ),
         ),
@@ -176,20 +209,31 @@ class ProfilePage extends ConsumerWidget {
       children: [
         Text(label, style: AppText.caption),
         const SizedBox(height: 3),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
-          children: [
-            Text(value, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: color ?? AppColors.text)),
-            if (unit.isNotEmpty) Text(unit, style: AppText.caption),
-          ],
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(
+                value,
+                style: TextStyle(
+                  fontFamily: AppFont.display,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                  color: color ?? AppColors.ink,
+                ),
+              ),
+              if (unit.isNotEmpty) Text(unit, style: AppText.caption),
+            ],
+          ),
         ),
       ],
     );
   }
 
-  Widget _menuItem(BuildContext context, IconData icon, String title, String sub, String route) {
+  Widget _menuItem(BuildContext context, String icon, String title, String sub, String route) {
     return InkWell(
       onTap: () => context.push(route),
       child: Padding(
@@ -199,21 +243,28 @@ class ProfilePage extends ConsumerWidget {
             Container(
               width: 34,
               height: 34,
-              decoration: BoxDecoration(color: AppColors.tintSoft, borderRadius: BorderRadius.circular(AppRadius.sm)),
-              child: Icon(icon, size: 17, color: AppColors.brand),
+              decoration: BoxDecoration(
+                color: AppColors.soft,
+                borderRadius: BorderRadius.circular(AppRadius.tag),
+                border:
+                    Border.all(color: AppColors.ink, width: AppStroke.thin),
+              ),
+              child: Center(
+                child: AppIcon(icon, size: 17, color: AppColors.ink),
+              ),
             ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: AppColors.text)),
+                  Text(title, style: AppText.labelBold),
                   const SizedBox(height: 1),
                   Text(sub, style: AppText.caption),
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right, size: 16, color: AppColors.text3),
+            const AppIcon(AppIcons.chevronRight, size: 16, color: AppColors.text3),
           ],
         ),
       ),
@@ -221,3 +272,41 @@ class ProfilePage extends ConsumerWidget {
   }
 }
 
+
+
+/// 统计区加载占位
+class _StatLoading extends StatelessWidget {
+  const _StatLoading();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        for (var i = 0; i < 3; i++)
+          Expanded(
+            child: Column(
+              children: [
+                Container(
+                  width: 50,
+                  height: 10,
+                  decoration: BoxDecoration(
+                    color: AppColors.soft,
+                    borderRadius: BorderRadius.circular(5),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Container(
+                  width: 36,
+                  height: 18,
+                  decoration: BoxDecoration(
+                    color: AppColors.soft,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}

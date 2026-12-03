@@ -4,9 +4,13 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../core/nav.dart';
 import '../../core/theme/tokens.dart';
+import '../../widgets/app_icon.dart';
 import '../../data/models/models.dart';
 import '../../data/providers/providers.dart';
 import '../../widgets/app_card.dart';
+import '../../widgets/brutal_button.dart';
+import '../../widgets/brutal_tag.dart';
+import '../../widgets/state_view.dart';
 import '../../widgets/gradient_scaffold.dart';
 
 class TaskDetailPage extends ConsumerStatefulWidget {
@@ -41,6 +45,136 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+
+  /// 确认给星前的二次确认
+  ///
+  /// 对照原型图「05a-确认给星-确认弹层」。
+  /// 确认是不可撤回操作（星星立刻到账），加一层确认降低误触风险。
+  Future<void> _confirmGiveStars(Task t) async {
+    final ok = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Container(
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius:
+              const BorderRadius.vertical(top: Radius.circular(AppRadius.sheet)),
+          border: Border.all(color: AppColors.ink, width: AppStroke.base),
+        ),
+        padding: EdgeInsets.fromLTRB(
+            20, 14, 20, 24 + MediaQuery.of(ctx).viewInsets.bottom),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.soft,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 18),
+            Text(
+              '确认给 TA ${t.reward} 颗星？',
+              textAlign: TextAlign.center,
+              style: AppText.title,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              '「${t.title}」已完成，星星会从托管转给 TA。',
+              textAlign: TextAlign.center,
+              style: AppText.caption,
+            ),
+            const SizedBox(height: 18),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: AppColors.soft,
+                borderRadius: BorderRadius.circular(AppRadius.card),
+                border: Border.all(color: AppColors.ink, width: AppStroke.thin),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(AppRadius.tag),
+                      border: Border.all(
+                          color: AppColors.ink, width: AppStroke.thin),
+                    ),
+                    child: Center(
+                      child: AppIcon(AppIcons.check,
+                          size: 18, color: AppColors.mint),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(t.title,
+                            style: AppText.labelBold,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis),
+                        const SizedBox(height: 2),
+                        Text('TA 已完成 · 托管中', style: AppText.caption),
+                      ],
+                    ),
+                  ),
+                  Text(
+                    '+${t.reward} ★',
+                    style: const TextStyle(
+                      fontFamily: AppFont.display,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.sunnyDeep,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            const Center(
+              child: Text(
+                '确认后不能撤回',
+                style: TextStyle(fontSize: 11, color: AppColors.text3),
+              ),
+            ),
+            const SizedBox(height: 18),
+            Row(
+              children: [
+                Expanded(
+                  flex: 2,
+                  child: BrutalButton(
+                    label: '再想想',
+                    tone: BrutalButtonTone.secondary,
+                    onPressed: () => Navigator.pop(ctx, false),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  flex: 4,
+                  child: BrutalButton(
+                    label: '确认给星',
+                    onPressed: () => Navigator.pop(ctx, true),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+    if (ok == true) await _act('confirm');
   }
 
   /// 拒绝前确认一次：拒绝后任务从列表消失，自定义任务的星星会退回对方
@@ -78,11 +212,14 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage> {
         builder: (ctx, setSheet) {
           final bottom = MediaQuery.of(ctx).viewInsets.bottom;
           return Container(
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: AppColors.surface,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.sheet)),
+              borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(AppRadius.sheet)),
+              border: Border.all(color: AppColors.ink, width: AppStroke.base),
             ),
-            constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.9 - bottom),
+            constraints: BoxConstraints(
+                maxHeight: MediaQuery.of(ctx).size.height * 0.9 - bottom),
             child: SingleChildScrollView(
               padding: EdgeInsets.fromLTRB(20, 14, 20, 28 + bottom),
               child: Column(
@@ -92,18 +229,21 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage> {
                   Center(
                     child: Container(
                       width: 40, height: 4,
-                      decoration: BoxDecoration(color: AppColors.borderStrong, borderRadius: BorderRadius.circular(2)),
+                      decoration: BoxDecoration(
+                        color: AppColors.soft,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
                     ),
                   ),
                   const SizedBox(height: 18),
-                  Text('提交「${t.title}」', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: AppColors.text)),
+                  Text('提交「${t.title}」', style: AppText.title),
                   const SizedBox(height: 4),
                   const Text('提交后计时停止，等 TA 确认就能拿到星星。', style: AppText.caption),
                   const SizedBox(height: 18),
 
                   // 照片（可选）
-                  OutlinedButton.icon(
-                    onPressed: uploading
+                  GestureDetector(
+                    onTap: uploading
                         ? null
                         : () async {
                             final source = await _pickSource(ctx);
@@ -129,13 +269,46 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage> {
                               }
                             }
                           },
-                    icon: Icon(photoUrl == null ? Icons.add_a_photo_outlined : Icons.check_circle, size: 18),
-                    label: Text(
-                      uploading
-                          ? '上传中…'
-                          : photoUrl == null
-                              ? '添加照片（选填）'
-                              : '照片已添加，点此重选',
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 12),
+                      decoration: BoxDecoration(
+                        color: photoUrl == null
+                            ? AppColors.surface
+                            : AppColors.soft,
+                        borderRadius:
+                            BorderRadius.circular(AppRadius.card),
+                        border: Border.all(
+                          color: photoUrl == null
+                              ? AppColors.primary
+                              : AppColors.ink,
+                          width: AppStroke.base,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          AppIcon(
+                            photoUrl == null
+                                ? AppIcons.photoCamera
+                                : AppIcons.checkCircle,
+                            size: 18,
+                            color: photoUrl == null
+                                ? AppColors.primary
+                                : AppColors.mint,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              uploading
+                                  ? '上传中…'
+                                  : photoUrl == null
+                                      ? '添加照片（选填）'
+                                      : '照片已添加，点此重选',
+                              style: AppText.labelBold,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -155,17 +328,18 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage> {
                     children: [
                       Expanded(
                         flex: 2,
-                        child: OutlinedButton(
+                        child: BrutalButton(
+                          label: '取消',
+                          tone: BrutalButtonTone.secondary,
                           onPressed: () => Navigator.pop(ctx, false),
-                          child: const Text('取消'),
                         ),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
                         flex: 4,
-                        child: ElevatedButton(
+                        child: BrutalButton(
+                          label: '提交',
                           onPressed: () => Navigator.pop(ctx, true),
-                          child: const Text('提交'),
                         ),
                       ),
                     ],
@@ -193,12 +367,12 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.photo_camera_outlined),
+              leading: const AppIcon(AppIcons.photoCamera),
               title: const Text('拍一张'),
               onTap: () => Navigator.pop(ctx, ImageSource.camera),
             ),
             ListTile(
-              leading: const Icon(Icons.photo_library_outlined),
+              leading: const AppIcon(AppIcons.photoLibrary),
               title: const Text('从相册选'),
               onTap: () => Navigator.pop(ctx, ImageSource.gallery),
             ),
@@ -231,16 +405,18 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage> {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: overdue ? const Color(0xFFFFEBEE) : (urgent ? AppColors.goldBg : AppColors.subtle),
-        borderRadius: BorderRadius.circular(AppRadius.md),
+        color: overdue ? const Color(0xFFFDECE9) : AppColors.soft,
+        borderRadius: BorderRadius.circular(AppRadius.btn),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(overdue ? Icons.error_outline : Icons.schedule, size: 16,
-                  color: overdue ? Colors.redAccent : (urgent ? AppColors.goldDeep : AppColors.text2)),
+              AppIcon(overdue ? AppIcons.errorOutline : AppIcons.schedule, size: 16,
+                  color: overdue
+                      ? AppColors.coral
+                      : (urgent ? AppColors.sunnyDeep : AppColors.text2)),
               const SizedBox(width: 6),
               Text(text, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700,
                   color: overdue ? Colors.redAccent : AppColors.text)),
@@ -250,12 +426,13 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage> {
           ),
           const SizedBox(height: 8),
           ClipRRect(
-            borderRadius: BorderRadius.circular(999),
+            borderRadius: BorderRadius.circular(AppRadius.full),
             child: LinearProgressIndicator(
               value: pct,
               minHeight: 6,
-              backgroundColor: AppColors.border,
-              valueColor: AlwaysStoppedAnimation(overdue ? Colors.redAccent : (urgent ? AppColors.gold : AppColors.brand)),
+              backgroundColor: AppColors.surface,
+              valueColor: AlwaysStoppedAnimation(
+                  overdue ? AppColors.coral : AppColors.primary),
             ),
           ),
         ],
@@ -300,12 +477,12 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage> {
                   children: [
                     IconButton(
                       onPressed: () => popOrHome(context),
-                      icon: const Icon(Icons.arrow_back),
+                      icon: const AppIcon(AppIcons.arrowBack),
                       style: IconButton.styleFrom(backgroundColor: AppColors.surface),
                     ),
                     const Expanded(
                       child: Center(
-                        child: Text('任务详情', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.text)),
+                        child: Text('任务详情', style: AppText.navTitle),
                       ),
                     ),
                     const SizedBox(width: 40),
@@ -330,51 +507,46 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage> {
                         children: [
                           Row(
                             children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                decoration: BoxDecoration(color: AppColors.pinkSoft, borderRadius: BorderRadius.circular(999)),
-                                child: Text(
-                                  t.origin == 'system'
-                                      ? '系统任务'
-                                      : (isPublisher ? '一起做 · 我发起' : '一起做 · TA 发起'),
-                                  style: const TextStyle(fontSize: 11, color: AppColors.brand),
-                                ),
+                              BrutalTag(
+                                label: t.origin == 'system'
+                                    ? '系统任务'
+                                    : (isPublisher
+                                        ? '一起做 · 我发起'
+                                        : '一起做 · TA 发起'),
+                                tone: BrutalTagTone.soft,
                               ),
                               const Spacer(),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                decoration: BoxDecoration(color: _statusColor(t.status), borderRadius: BorderRadius.circular(999)),
-                                child: Text(t.statusLabel, style: TextStyle(fontSize: 11, color: _statusTextColor(t.status))),
+                              BrutalTag(
+                                label: t.statusLabel,
+                                tone: _statusTone(t.status),
                               ),
                             ],
                           ),
                           const SizedBox(height: 12),
-                          Text(t.title, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: AppColors.text)),
+                          Text(t.title, style: AppText.pageTitle),
                           const SizedBox(height: 6),
                           Row(
                             children: [
-                              Text(
-                                t.origin == 'system' ? '系统派发' : (isPublisher ? '我发布' : 'TA 发布'),
-                                style: AppText.label,
+                              Flexible(
+                                child: Text(
+                                  t.origin == 'system'
+                                      ? '系统派发'
+                                      : (isPublisher ? '我发布' : 'TA 发布'),
+                                  style: AppText.label,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
                               const SizedBox(width: 8),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                decoration: BoxDecoration(color: AppColors.goldBg, borderRadius: BorderRadius.circular(999)),
-                                child: Row(
-                                  children: [
-                                    Text('完成 +${t.reward}', style: const TextStyle(fontSize: 11, color: AppColors.goldDeep, fontWeight: FontWeight.w500)),
-                                    const SizedBox(width: 2),
-                                    const Text('★', style: TextStyle(fontSize: 10, color: AppColors.gold)),
-                                  ],
-                                ),
+                              BrutalTag(
+                                label: '完成 +${t.reward} ★',
+                                tone: BrutalTagTone.warn,
                               ),
                             ],
                           ),
                           const SizedBox(height: 16),
-                          const Divider(height: 1, color: AppColors.border),
+                          const Divider(height: 1, color: AppColors.soft),
                           const SizedBox(height: 14),
-                          // 进度
                           _progressRow(t.status),
                         ],
                       ),
@@ -384,31 +556,45 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage> {
                     // 托管说明（已完成就不再显示「正在托管中」）
                     if (t.origin == 'custom' && t.status != 'confirmed')
                       AppCard(
-                        color: AppColors.subtle,
+                        color: AppColors.soft,
                         child: Row(
                           children: [
                             Container(
                               width: 34,
                               height: 34,
-                              decoration: const BoxDecoration(color: AppColors.goldBg, shape: BoxShape.circle),
-                              child: const Icon(Icons.lock_outline, size: 15, color: AppColors.goldDeep),
+                              decoration: BoxDecoration(
+                                color: AppColors.sunny,
+                                borderRadius:
+                                    BorderRadius.circular(AppRadius.tag),
+                                border: Border.all(
+                                    color: AppColors.ink,
+                                    width: AppStroke.thin),
+                              ),
+                              child: Center(
+                                child: AppIcon(AppIcons.lock,
+                                    size: 16, color: AppColors.ink),
+                              ),
                             ),
                             const SizedBox(width: 10),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text('${t.reward} 星正在托管中', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.text)),
-                                  const Text('确认后转给 TA，不会重复扣', style: AppText.caption),
+                                  Text('${t.reward} 星正在托管中',
+                                      style: AppText.labelBold),
+                                  const Text('确认后转给 TA，不会重复扣',
+                                      style: AppText.caption),
                                 ],
                               ),
                             ),
-                            Row(
-                              children: [
-                                Text('+${t.reward}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.goldDeep)),
-                                const SizedBox(width: 2),
-                                const Text('★', style: TextStyle(fontSize: 11, color: AppColors.gold)),
-                              ],
+                            Text(
+                              '+${t.reward} ★',
+                              style: const TextStyle(
+                                fontFamily: AppFont.display,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.sunnyDeep,
+                              ),
                             ),
                           ],
                         ),
@@ -424,7 +610,7 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage> {
                       if (t.submitNote != null || t.submitPhotoUrl != null) ...[
                         const SizedBox(height: 12),
                         AppCard(
-                          color: AppColors.subtle,
+                          color: AppColors.soft,
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -437,7 +623,7 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage> {
                                 GestureDetector(
                                   onTap: () => _openPhoto(t.submitPhotoUrl!),
                                   child: ClipRRect(
-                                    borderRadius: BorderRadius.circular(AppRadius.md),
+                                    borderRadius: BorderRadius.circular(AppRadius.btn),
                                     child: Image.network(
                                       t.submitPhotoUrl!,
                                       width: double.infinity,
@@ -474,8 +660,13 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage> {
                             ? '这件事已经完成，星星已到账'
                             : (t.status == 'submitted' && !isAssignee
                                 ? '确认后星星立刻到账，不能撤回'
-                                : (t.status == 'submitted' ? '等 TA 确认后星星就到账' : '')),
-                        style: AppText.caption,
+                                : (t.status == 'submitted'
+                                    ? '等 TA 确认后星星就到账'
+                                    : '')),
+                        style: t.status == 'submitted' && !isAssignee
+                            ? const TextStyle(
+                                fontSize: 11, color: AppColors.coral)
+                            : AppText.caption,
                       ),
                     ),
                   ],
@@ -487,8 +678,9 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage> {
               Container(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
                 decoration: const BoxDecoration(
-                  color: AppColors.surface,
-                  border: Border(top: BorderSide(color: AppColors.border)),
+                  color: AppColors.paper,
+                  border: Border(
+                      top: BorderSide(color: AppColors.ink, width: 2)),
                 ),
                 child: SafeArea(
                   top: false,
@@ -498,8 +690,11 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage> {
             ],
           );
         },
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('加载失败：$e', style: const TextStyle(color: Colors.redAccent))),
+        loading: () => const StateView.loading(),
+        error: (e, _) => StateView.error(
+          message: '任务没取到，点一下重试',
+          onAction: () => ref.invalidate(taskByIdProvider(widget.taskId)),
+        ),
       ),
     );
   }
@@ -523,7 +718,7 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage> {
               top: 4,
               child: IconButton(
                 onPressed: () => Navigator.pop(ctx),
-                icon: const Icon(Icons.close, color: Colors.white),
+                icon: const AppIcon(AppIcons.close, color: Colors.white),
               ),
             ),
           ],
@@ -550,21 +745,27 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage> {
                 : 'TA 确认的');
 
     return AppCard(
-      color: AppColors.greenBg,
+      color: AppColors.soft,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(Icons.check_circle, size: 18, color: AppColors.green),
+              const AppIcon(AppIcons.trophy, size: 18, color: AppColors.mint),
               const SizedBox(width: 8),
               const Text('完成详情', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.text)),
               const Spacer(),
               Row(
                 children: [
-                  Text('+${t.reward}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: AppColors.goldDeep)),
-                  const SizedBox(width: 2),
-                  const Text('★', style: TextStyle(fontSize: 12, color: AppColors.gold)),
+                  Text(
+                    '+${t.reward} ★',
+                    style: const TextStyle(
+                      fontFamily: AppFont.display,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.sunnyDeep,
+                    ),
+                  ),
                 ],
               ),
             ],
@@ -601,7 +802,8 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage> {
 
   Widget _bottomBar(Task t, bool isAssignee, bool isPublisher) {
     if (_busy) {
-      return const SizedBox(height: 52, child: Center(child: CircularProgressIndicator(strokeWidth: 2)));
+      // 忙碌态：禁用按钮 + 文案，比转圈更能说明在做什么
+      return const BrutalButton(label: '处理中…', onPressed: null);
     }
 
     // 待接受（执行人）
@@ -610,12 +812,19 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage> {
         children: [
           Expanded(
             flex: 2,
-            child: OutlinedButton(onPressed: () => _confirmDecline(t), child: const Text('拒绝')),
+            child: BrutalButton(
+              label: '拒绝',
+              tone: BrutalButtonTone.secondary,
+              onPressed: () => _confirmDecline(t),
+            ),
           ),
           const SizedBox(width: 10),
           Expanded(
             flex: 4,
-            child: ElevatedButton(onPressed: () => _act('accept'), child: const Text('接受邀请')),
+            child: BrutalButton(
+              label: '接受邀请',
+              onPressed: () => _act('accept'),
+            ),
           ),
         ],
       );
@@ -627,12 +836,19 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage> {
         children: [
           Expanded(
             flex: 2,
-            child: OutlinedButton(onPressed: () => _act('cancel'), child: const Text('放弃')),
+            child: BrutalButton(
+              label: '放弃',
+              tone: BrutalButtonTone.secondary,
+              onPressed: () => _act('cancel'),
+            ),
           ),
           const SizedBox(width: 10),
           Expanded(
             flex: 4,
-            child: ElevatedButton(onPressed: () => _showSubmitSheet(t), child: const Text('提交完成')),
+            child: BrutalButton(
+              label: '提交完成',
+              onPressed: () => _showSubmitSheet(t),
+            ),
           ),
         ],
       );
@@ -641,12 +857,9 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage> {
     // 待确认（确认方）：自定义任务=发布人，系统任务=另一位
     // 对方已经提交就不能再取消（服务端也会拒绝），所以这里只留确认按钮。
     if (t.status == 'submitted' && !isAssignee) {
-      return SizedBox(
-        width: double.infinity,
-        child: ElevatedButton(
-          onPressed: () => _act('confirm'),
-          child: Text('确认完成，给 ${t.reward} 星'),
-        ),
+      return BrutalButton(
+        label: '确认完成，给 ${t.reward} 星',
+        onPressed: () => _confirmGiveStars(t),
       );
     }
 
@@ -657,7 +870,9 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage> {
 
     // 已完成
     if (t.status == 'confirmed') {
-      return const Center(child: Text('✓ 已完成', style: TextStyle(fontSize: 16, color: AppColors.green, fontWeight: FontWeight.w700)));
+      return const Center(
+        child: BrutalTag(label: '✓ 已完成', tone: BrutalTagTone.done),
+      );
     }
 
     // 已拒绝 / 取消 / 放弃
@@ -677,8 +892,8 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage> {
           if (i > 0)
             Expanded(
               child: Container(
-                height: 1.5,
-                color: steps[i].$2 ? AppColors.brand : AppColors.border,
+                height: 2,
+                color: steps[i].$2 ? AppColors.primary : AppColors.soft,
               ),
             ),
           Column(
@@ -688,16 +903,31 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage> {
                 height: 22,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: steps[i].$2 ? AppColors.brand : AppColors.subtle,
+                  color: steps[i].$2 ? AppColors.primary : AppColors.surface,
+                  border: Border.all(
+                    color: steps[i].$2 ? AppColors.ink : AppColors.text3,
+                    width: AppStroke.thin,
+                  ),
                 ),
                 child: Center(
                   child: steps[i].$2
-                      ? const Icon(Icons.check, size: 12, color: AppColors.onBrand)
-                      : Text('${i + 1}', style: const TextStyle(fontSize: 10, color: AppColors.text3)),
+                      ? const AppIcon(AppIcons.check,
+                          size: 12, color: AppColors.surface)
+                      : Text('${i + 1}',
+                          style: const TextStyle(
+                              fontSize: 10, color: AppColors.text3)),
                 ),
               ),
               const SizedBox(height: 4),
-              Text(steps[i].$1, style: TextStyle(fontSize: 10, color: steps[i].$2 ? AppColors.brand : AppColors.text3)),
+              Text(
+                steps[i].$1,
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight:
+                      steps[i].$2 ? FontWeight.w700 : FontWeight.w400,
+                  color: steps[i].$2 ? AppColors.ink : AppColors.text3,
+                ),
+              ),
             ],
           ),
         ],
@@ -705,19 +935,16 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage> {
     );
   }
 
-  Color _statusColor(String s) => switch (s) {
-        'assigned' => AppColors.goldBg,
-        'accepted' => AppColors.greenBg,
-        'submitted' => AppColors.tint,
-        'confirmed' => AppColors.greenBg,
-        _ => AppColors.subtle,
-      };
-
-  Color _statusTextColor(String s) => switch (s) {
-        'assigned' => AppColors.goldDeep,
-        'accepted' => AppColors.green,
-        'submitted' => AppColors.brand,
-        'confirmed' => AppColors.green,
-        _ => AppColors.text3,
+  /// 任务状态 → 标签色调
+  ///
+  /// 硬约束：submitted（待我确认）必须最醒目，用实心莓红。
+  BrutalTagTone _statusTone(String s) => switch (s) {
+        'assigned' => BrutalTagTone.soft,
+        'accepted' => BrutalTagTone.info,
+        'submitted' => BrutalTagTone.primary,
+        'confirmed' => BrutalTagTone.done,
+        'rejected' || 'declined' || 'abandoned' || 'cancelled' || 'expired' =>
+          BrutalTagTone.soft,
+        _ => BrutalTagTone.soft,
       };
 }

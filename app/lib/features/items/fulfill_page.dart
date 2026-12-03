@@ -3,12 +3,20 @@ import 'dart:io' show File;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
+
 import '../../core/nav.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/models/models.dart';
 import '../../data/providers/providers.dart';
+import '../../widgets/app_card.dart';
+import '../../widgets/app_icon.dart';
+import '../../widgets/brutal_button.dart';
+import '../../widgets/brutal_tag.dart';
 import '../../widgets/gradient_scaffold.dart';
+import '../../widgets/nav_back.dart';
+import '../../widgets/state_view.dart';
 
+/// 兑现 —— TA 用星星换了东西，我来兑现
 class FulfillPage extends ConsumerStatefulWidget {
   final String redemptionId;
   const FulfillPage({super.key, required this.redemptionId});
@@ -30,25 +38,34 @@ class _FulfillPageState extends ConsumerState<FulfillPage> {
   }
 
   Future<void> _pickPhoto() async {
-    // 拍照或相册都可以（Chrome 里没有相机时会自动走文件选择）
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
-      builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.photo_camera_outlined),
-              title: const Text('拍一张'),
-              onTap: () => Navigator.pop(ctx, ImageSource.camera),
-            ),
-            ListTile(
-              leading: const Icon(Icons.photo_library_outlined),
-              title: const Text('从相册选'),
-              onTap: () => Navigator.pop(ctx, ImageSource.gallery),
-            ),
-            const SizedBox(height: 8),
-          ],
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Container(
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius:
+              const BorderRadius.vertical(top: Radius.circular(AppRadius.sheet)),
+          border: Border.all(color: AppColors.ink, width: AppStroke.base),
+        ),
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const AppIcon(AppIcons.photoCamera),
+                title: const Text('拍一张'),
+                onTap: () => Navigator.pop(ctx, ImageSource.camera),
+              ),
+              ListTile(
+                leading: const AppIcon(AppIcons.photoLibrary),
+                title: const Text('从相册选'),
+                onTap: () => Navigator.pop(ctx, ImageSource.gallery),
+              ),
+              const SizedBox(height: 8),
+            ],
+          ),
         ),
       ),
     );
@@ -66,7 +83,8 @@ class _FulfillPageState extends ConsumerState<FulfillPage> {
 
   Future<void> _submit(Redemption r) async {
     if (_localPath == null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('拍一张兑现照片吧')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('拍一张兑现照片吧')));
       return;
     }
     setState(() => _submitting = true);
@@ -84,12 +102,14 @@ class _FulfillPageState extends ConsumerState<FulfillPage> {
       ref.invalidate(inboxRedemptionsProvider);
       ref.invalidate(myRedemptionsProvider);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('已兑现，TA 会收到通知')));
+        ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('已兑现，TA 会收到通知')));
         popOrHome(context);
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('${e}')));
         setState(() {
           _uploading = false;
           _submitting = false;
@@ -107,57 +127,73 @@ class _FulfillPageState extends ConsumerState<FulfillPage> {
         data: (list) {
           final r = list.where((x) => x.id == widget.redemptionId).firstOrNull;
           if (r == null) {
-            return const Center(child: Text('这笔兑换已兑现或不存在', style: AppText.label));
+            return const StateView.empty(
+              title: '这笔兑换已兑现或不存在',
+              message: '回到「待我兑现」看看还有哪些要处理的',
+            );
           }
           return ListView(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
             children: [
               Align(
                 alignment: Alignment.centerLeft,
-                child: IconButton(
-                  onPressed: () => popOrHome(context),
-                  icon: const Icon(Icons.close),
-                  style: IconButton.styleFrom(backgroundColor: AppColors.surface),
+                child: NavBack(
+                  icon: AppIcons.close,
+                  onTap: () => popOrHome(context),
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 12),
               Center(
-                child: Text('兑现「${r.itemName}」？', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AppColors.text)),
+                child: Text('兑现「${r.itemName}」？',
+                    style: AppText.title, textAlign: TextAlign.center),
               ),
               const SizedBox(height: 4),
               Center(
-                child: Text('TA 用了 ${r.totalStars} 颗星兑换，等你兑现', style: AppText.label),
+                child: Text('TA 用了 ${r.totalStars} 颗星兑换，等你兑现',
+                    style: AppText.label, textAlign: TextAlign.center),
               ),
               const SizedBox(height: 20),
 
               // 物品行
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(color: AppColors.subtle, borderRadius: BorderRadius.circular(AppRadius.md)),
+              AppCard(
+                color: AppColors.soft,
                 child: Row(
                   children: [
                     Container(
                       width: 48,
                       height: 48,
-                      decoration: BoxDecoration(color: AppColors.goldBg, borderRadius: BorderRadius.circular(AppRadius.md)),
-                      child: Center(child: Text(r.itemEmoji ?? '★', style: const TextStyle(fontSize: 22))),
+                      decoration: BoxDecoration(
+                        color: AppColors.surface,
+                        borderRadius: BorderRadius.circular(AppRadius.btn),
+                        border: Border.all(
+                            color: AppColors.ink, width: AppStroke.thin),
+                      ),
+                      child: Center(
+                        child: Text(r.itemEmoji ?? '★',
+                            style: const TextStyle(fontSize: 22)),
+                      ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(r.itemName, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: AppColors.text)),
-                          Text('${r.createdAt.month} 月 ${r.createdAt.day} 日 · 已等待 ${_ago(r.createdAt)}', style: AppText.caption),
+                          Text(r.itemName, style: AppText.headline),
+                          Text(
+                            '${r.createdAt.month} 月 ${r.createdAt.day} 日 · 已等待 ${_ago(r.createdAt)}',
+                            style: AppText.caption,
+                          ),
                         ],
                       ),
                     ),
-                    Row(
-                      children: [
-                        Text('${r.totalStars}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AppColors.goldDeep)),
-                        const SizedBox(width: 2),
-                        const Text('★', style: TextStyle(fontSize: 13, color: AppColors.gold)),
-                      ],
+                    Text(
+                      '${r.totalStars} ★',
+                      style: const TextStyle(
+                        fontFamily: AppFont.display,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.sunnyDeep,
+                      ),
                     ),
                   ],
                 ),
@@ -170,9 +206,15 @@ class _FulfillPageState extends ConsumerState<FulfillPage> {
                 child: Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: AppColors.pinkSoft,
-                    borderRadius: BorderRadius.circular(AppRadius.md),
-                    border: Border.all(color: AppColors.tint, style: BorderStyle.solid),
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(AppRadius.card),
+                    border: Border.all(
+                      color: _localPath == null
+                          ? AppColors.primary
+                          : AppColors.ink,
+                      width: AppStroke.base,
+                    ),
+                    boxShadow: AppShadow.cardList,
                   ),
                   child: Row(
                     children: [
@@ -180,14 +222,22 @@ class _FulfillPageState extends ConsumerState<FulfillPage> {
                         width: 44,
                         height: 44,
                         decoration: BoxDecoration(
-                          color: AppColors.surface,
-                          borderRadius: BorderRadius.circular(AppRadius.md),
+                          color: AppColors.soft,
+                          borderRadius: BorderRadius.circular(AppRadius.btn),
+                          border: Border.all(
+                              color: AppColors.ink, width: AppStroke.thin),
                           image: _localPath != null
-                              ? DecorationImage(image: FileImage(_file(_localPath!)), fit: BoxFit.cover)
+                              ? DecorationImage(
+                                  image: FileImage(File(_localPath!)),
+                                  fit: BoxFit.cover,
+                                )
                               : null,
                         ),
                         child: _localPath == null
-                            ? const Icon(Icons.photo_camera_outlined, size: 20, color: AppColors.brand)
+                            ? const Center(
+                                child: AppIcon(AppIcons.photoCamera,
+                                    size: 20, color: AppColors.primary),
+                              )
                             : null,
                       ),
                       const SizedBox(width: 12),
@@ -195,17 +245,16 @@ class _FulfillPageState extends ConsumerState<FulfillPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(_localPath == null ? '拍一张兑现照片' : '已选择照片，点此重拍',
-                                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.text)),
-                            const Text('让 TA 看到你的兑现，留个小纪念', style: AppText.caption),
+                            Text(
+                              _localPath == null ? '拍一张兑现照片' : '已选择照片，点此重拍',
+                              style: AppText.labelBold,
+                            ),
+                            const Text('让 TA 看到你的兑现，留个小纪念',
+                                style: AppText.caption),
                           ],
                         ),
                       ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(color: AppColors.goldBg, borderRadius: BorderRadius.circular(999)),
-                        child: const Text('必填', style: TextStyle(fontSize: 10, color: AppColors.goldDeep)),
-                      ),
+                      const BrutalTag(label: '必填', tone: BrutalTagTone.warn),
                     ],
                   ),
                 ),
@@ -218,14 +267,15 @@ class _FulfillPageState extends ConsumerState<FulfillPage> {
               TextField(
                 controller: _note,
                 maxLength: 100,
-                decoration: const InputDecoration(hintText: '三分糖，已经买好啦，等你下楼 ♥'),
+                decoration:
+                    const InputDecoration(hintText: '三分糖，已经买好啦，等你下楼 ♥'),
               ),
               const SizedBox(height: 8),
 
               // 提示
               Row(
                 children: [
-                  const Icon(Icons.favorite, size: 10, color: AppColors.pink),
+                  const AppIcon(AppIcons.heart, size: 11, color: AppColors.primary),
                   const SizedBox(width: 5),
                   Expanded(
                     child: Text(
@@ -241,19 +291,20 @@ class _FulfillPageState extends ConsumerState<FulfillPage> {
                 children: [
                   Expanded(
                     flex: 2,
-                    child: OutlinedButton(
+                    child: BrutalButton(
+                      label: '还没好',
+                      tone: BrutalButtonTone.secondary,
                       onPressed: () => popOrHome(context),
-                      child: const Text('还没好'),
                     ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     flex: 4,
-                    child: ElevatedButton(
+                    child: BrutalButton(
+                      label: _submitting
+                          ? (_uploading ? '上传中…' : '提交中…')
+                          : '已兑现',
                       onPressed: _submitting ? null : () => _submit(r),
-                      child: _submitting
-                          ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                          : Text(_uploading ? '上传中…' : '已兑现'),
                     ),
                   ),
                 ],
@@ -261,8 +312,11 @@ class _FulfillPageState extends ConsumerState<FulfillPage> {
             ],
           );
         },
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('加载失败：$e', style: const TextStyle(color: Colors.redAccent))),
+        loading: () => const StateView.loading(),
+        error: (e, _) => StateView.error(
+          message: '没取到待兑现列表，点一下重试',
+          onAction: () => ref.invalidate(inboxRedemptionsProvider),
+        ),
       ),
     );
   }
@@ -274,5 +328,3 @@ class _FulfillPageState extends ConsumerState<FulfillPage> {
     return '${d.inDays} 天';
   }
 }
-
-File _file(String path) => File(path);

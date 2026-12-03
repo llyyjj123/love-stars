@@ -13,35 +13,52 @@ class ItemArt extends StatelessWidget {
   final double? size;
   final double radius;
 
-  const ItemArt({super.key, required this.item, this.size, this.radius = AppRadius.md});
+  const ItemArt({
+    super.key,
+    required this.item,
+    this.size,
+    this.radius = AppRadius.btn,
+  });
 
   @override
   Widget build(BuildContext context) {
     final path = item.assetPath;
     final box = size == null ? null : SizedBox(width: size, height: size);
     if (path == null) {
-      // 没有封面时退回 emoji，避免空白
       final fallback = Container(
-        color: AppColors.goldBg,
-        child: Center(child: Text(item.emoji ?? '★', style: TextStyle(fontSize: (size ?? 52) * 0.42))),
+        color: AppColors.soft,
+        child: Center(
+          child: Text(
+            item.emoji ?? '★',
+            style: TextStyle(fontSize: (size ?? 52) * 0.42),
+          ),
+        ),
       );
       return ClipRRect(
         borderRadius: BorderRadius.circular(radius),
-        child: box == null ? fallback : SizedBox(width: size, height: size, child: fallback),
+        child: box == null
+            ? fallback
+            : SizedBox(width: size, height: size, child: fallback),
       );
     }
     final image = Image.asset(
       path,
       fit: BoxFit.cover,
-      // 图片缺失时不要让整个页面报错
       errorBuilder: (_, __, ___) => Container(
-        color: AppColors.goldBg,
-        child: Center(child: Text(item.emoji ?? '★', style: TextStyle(fontSize: (size ?? 52) * 0.42))),
+        color: AppColors.soft,
+        child: Center(
+          child: Text(
+            item.emoji ?? '★',
+            style: TextStyle(fontSize: (size ?? 52) * 0.42),
+          ),
+        ),
       ),
     );
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
-      child: box == null ? SizedBox.expand(child: image) : SizedBox(width: size, height: size, child: image),
+      child: box == null
+          ? SizedBox.expand(child: image)
+          : SizedBox(width: size, height: size, child: image),
     );
   }
 }

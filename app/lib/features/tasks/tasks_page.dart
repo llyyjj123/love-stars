@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/theme/tokens.dart';
+import '../../widgets/app_icon.dart';
 import '../../data/models/models.dart';
 import '../../data/providers/providers.dart';
 import '../../widgets/app_card.dart';
+import '../../widgets/brutal_button.dart';
+import '../../widgets/brutal_tag.dart';
+import '../../widgets/state_view.dart';
 import '../../widgets/gradient_scaffold.dart';
 
 class TasksPage extends ConsumerWidget {
@@ -85,18 +90,18 @@ class TasksPage extends ConsumerWidget {
                 Expanded(
                   child: Text(
                     embedded ? '' : '我们的小任务',
-                    style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: AppColors.text),
+                    style: AppText.pageTitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                OutlinedButton.icon(
+                BrutalButton(
+                  label: '发布',
+                  icon: Icons.add,
+                  expand: false,
+                  width: 88,
+                  height: 38,
                   onPressed: () => context.push('/tasks/new'),
-                  icon: const Icon(Icons.add, size: 16),
-                  label: const Text('发布'),
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(84, 38),
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    textStyle: const TextStyle(fontSize: 13),
-                  ),
                 ),
               ],
             ),
@@ -106,13 +111,11 @@ class TasksPage extends ConsumerWidget {
             AppCard(
               child: Row(
                 children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: const BoxDecoration(color: AppColors.goldBg, shape: BoxShape.circle),
-                    child: const Center(child: Text('★', style: TextStyle(fontSize: 18, color: AppColors.goldDeep))),
+                  SvgPicture.asset(
+                    'assets/illustrations/bear-star.svg',
+                    width: 44,
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: wallet.when(
                       data: (w) => Column(
@@ -120,28 +123,57 @@ class TasksPage extends ConsumerWidget {
                         children: [
                           const Text('我的小星星', style: AppText.caption),
                           const SizedBox(height: 2),
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.baseline,
-                            textBaseline: TextBaseline.alphabetic,
+                          Wrap(
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 6,
+                            runSpacing: 4,
                             children: [
-                              Text('${w.balance}', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: AppColors.text)),
-                              const SizedBox(width: 3),
-                              const Text('颗', style: AppText.caption),
-                              if (w.escrowed > 0) ...[
-                                const SizedBox(width: 8),
-                                Text('托管中 ${w.escrowed}', style: const TextStyle(fontSize: 11, color: AppColors.goldDeep)),
-                              ],
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                                  textBaseline: TextBaseline.alphabetic,
+                                  children: [
+                                    Text('${w.balance}', style: AppText.num28),
+                                    const SizedBox(width: 3),
+                                    const Text('颗', style: AppText.caption),
+                                  ],
+                                ),
+                              ),
+                              if (w.escrowed > 0)
+                                BrutalTag(
+                                  label: '托管中 ${w.escrowed}',
+                                  tone: BrutalTagTone.warn,
+                                ),
                             ],
                           ),
                         ],
                       ),
-                      loading: () => const SizedBox(height: 44, child: Center(child: CircularProgressIndicator(strokeWidth: 2))),
-                      error: (e, _) => Text('$e', style: const TextStyle(fontSize: 11, color: Colors.redAccent)),
+                      loading: () => const _InlineLoading(),
+                      error: (e, _) => GestureDetector(
+                        onTap: () => ref.invalidate(walletProvider),
+                        child: const Text(
+                          '余额没取到，点此重试',
+                          style: TextStyle(fontSize: 12, color: AppColors.coral),
+                        ),
+                      ),
                     ),
                   ),
-                  TextButton(
-                    onPressed: () => context.push('/me/ledger'),
-                    child: const Text('星星账本 ›', style: TextStyle(fontSize: 11)),
+                  GestureDetector(
+                    onTap: () => context.push('/me/ledger'),
+                    child: const Padding(
+                      padding: EdgeInsets.only(left: 6),
+                      child: Text(
+                        '账本 ›',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: AppColors.primaryDeep,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -151,45 +183,110 @@ class TasksPage extends ConsumerWidget {
             // 系统任务：完成或放弃当前任务后才能再抽，避免反复刷奖励。
             systemTask.when(
               data: (task) => AppCard(
-                color: AppColors.goldBg,
-                onTap: task == null ? null : () => context.push('/tasks/${task.id}'),
-                child: task == null
-                    ? Row(
+                color: AppColors.soft,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                onTap: task == null
+                    ? null
+                    : () => context.push('/tasks/${task.id}'),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 34,
+                      height: 34,
+                      decoration: BoxDecoration(
+                        color: AppColors.sunny,
+                        borderRadius: BorderRadius.circular(AppRadius.tag),
+                        border: Border.all(
+                            color: AppColors.ink, width: AppStroke.thin),
+                      ),
+                      child: Center(
+                        child: AppIcon(AppIcons.sparkle,
+                            size: 18, color: AppColors.ink),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Icon(Icons.auto_awesome, color: AppColors.goldDeep),
-                          const SizedBox(width: 12),
-                          const Expanded(child: Text('不知道做什么？抽一个小任务', style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.text))),
-                          TextButton(onPressed: drawTask, child: const Text('抽一个')),
-                        ],
-                      )
-                    : Row(
-                        children: [
-                          const Icon(Icons.auto_awesome, color: AppColors.goldDeep),
-                          const SizedBox(width: 12),
-                          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text(task.title, style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.text)),
-                            const Text('今日的小任务，完成后等 TA 确认', style: AppText.caption),
-                          ])),
-                          Text('+${task.reward}★', style: const TextStyle(color: AppColors.goldDeep, fontWeight: FontWeight.w700)),
+                          Text(
+                            task == null ? '不知道做什么？抽一个小任务' : task.title,
+                            style: AppText.labelBold,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            task == null
+                                ? '今日的小任务，完成后等 TA 确认'
+                                : '完成 +${task.reward} 星',
+                            style: AppText.caption,
+                          ),
                         ],
                       ),
+                    ),
+                    if (task == null)
+                      GestureDetector(
+                        onTap: drawTask,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: AppColors.surface,
+                            borderRadius:
+                                BorderRadius.circular(AppRadius.tag),
+                            border: Border.all(
+                                color: AppColors.ink, width: AppStroke.base),
+                            boxShadow: AppShadow.tagList,
+                          ),
+                          child: const Text(
+                            '抽一个',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.ink,
+                            ),
+                          ),
+                        ),
+                      )
+                    else
+                      Text(
+                        '+${task.reward}★',
+                        style: const TextStyle(
+                          fontFamily: AppFont.display,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.primary,
+                        ),
+                      ),
+                  ],
+                ),
               ),
-              loading: () => const SizedBox.shrink(),
+              loading: () => const _SectionLoading(),
               error: (_, __) => const SizedBox.shrink(),
             ),
             const SizedBox(height: 12),
 
             // 签到卡
             AppCard(
-              color: AppColors.goldBg,
+              color: AppColors.soft,
               onTap: () => context.push('/checkin'),
               child: Row(
                 children: [
                   Container(
                     width: 34,
                     height: 34,
-                    decoration: const BoxDecoration(color: AppColors.surface, shape: BoxShape.circle),
-                    child: const Center(child: Text('★', style: TextStyle(fontSize: 16, color: AppColors.goldDeep))),
+                    decoration: BoxDecoration(
+                      color: AppColors.sunny,
+                      borderRadius: BorderRadius.circular(AppRadius.tag),
+                      border:
+                          Border.all(color: AppColors.ink, width: AppStroke.thin),
+                    ),
+                    child: Center(
+                      child: AppIcon(AppIcons.calendar,
+                          size: 18, color: AppColors.ink),
+                    ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -218,7 +315,17 @@ class TasksPage extends ConsumerWidget {
                       error: (e, _) => const Text('签到状态不可用', style: AppText.caption),
                     ),
                   ),
-                  const Text('去签到 ›', style: TextStyle(fontSize: 13, color: AppColors.goldDeep, fontWeight: FontWeight.w500)),
+                  const Padding(
+                    padding: EdgeInsets.only(left: 6),
+                    child: Text(
+                      '去签到 ›',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppColors.primaryDeep,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -235,34 +342,52 @@ class TasksPage extends ConsumerWidget {
                     const SizedBox(height: 8),
                     for (final t in list) ...[
                       AppCard(
-                        color: AppColors.pinkSoft,
+                        color: AppColors.soft,
+                        padding: const EdgeInsets.all(14),
                         onTap: () => context.push('/tasks/${t.id}'),
-                        child: Row(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Container(
-                              width: 40,
-                              height: 40,
-                              decoration: const BoxDecoration(color: AppColors.surface, shape: BoxShape.circle),
-                              child: const Center(child: Text('★', style: TextStyle(fontSize: 18, color: AppColors.gold))),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text('TA 完成了「${t.title}」', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.text)),
-                                  const SizedBox(height: 2),
-                                  const Text('你点头，星星就归 TA 啦', style: AppText.caption),
-                                ],
-                              ),
-                            ),
                             Row(
                               children: [
-                                Text('+${t.reward}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.goldDeep)),
-                                const SizedBox(width: 2),
-                                const Text('★', style: TextStyle(fontSize: 12, color: AppColors.gold)),
+                                const BrutalTag(
+                                  label: '待我确认',
+                                  tone: BrutalTagTone.primary,
+                                  dot: true,
+                                ),
+                                const Spacer(),
+                                Flexible(
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          '+${t.reward} ★',
+                                          style: const TextStyle(
+                                            fontFamily: AppFont.display,
+                                            fontSize: 20,
+                                            fontWeight: FontWeight.w700,
+                                            color: AppColors.primary,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 4),
+                                        SvgPicture.asset(
+                                          'assets/illustrations/bunny-hopeful.svg',
+                                          width: 32,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
                               ],
                             ),
+                            const SizedBox(height: 8),
+                            Text('TA 完成了「${t.title}」',
+                                style: AppText.headline),
+                            const SizedBox(height: 4),
+                            const Text('你点头，星星就归 TA 啦',
+                                style: AppText.caption),
                           ],
                         ),
                       ),
@@ -290,7 +415,7 @@ class TasksPage extends ConsumerWidget {
                           child: Column(
                             children: [
                               for (var i = 0; i < list.length; i++) ...[
-                                if (i > 0) const Divider(height: 1, color: AppColors.border),
+                                if (i > 0) const Divider(height: 1, color: AppColors.soft),
                                 _row(context, list[i]),
                               ],
                             ],
@@ -299,7 +424,7 @@ class TasksPage extends ConsumerWidget {
                         const SizedBox(height: 16),
                       ],
                     ),
-              loading: () => const SizedBox.shrink(),
+              loading: () => const _SectionLoading(),
               error: (_, __) => const SizedBox.shrink(),
             ),
 
@@ -317,7 +442,7 @@ class TasksPage extends ConsumerWidget {
                           child: Column(
                             children: [
                               for (var i = 0; i < list.length; i++) ...[
-                                if (i > 0) const Divider(height: 1, color: AppColors.border),
+                                if (i > 0) const Divider(height: 1, color: AppColors.soft),
                                 _row(context, list[i], showStatus: true),
                               ],
                             ],
@@ -326,7 +451,7 @@ class TasksPage extends ConsumerWidget {
                         const SizedBox(height: 16),
                       ],
                     ),
-              loading: () => const SizedBox.shrink(),
+              loading: () => const _SectionLoading(),
               error: (_, __) => const SizedBox.shrink(),
             ),
 
@@ -341,21 +466,13 @@ class TasksPage extends ConsumerWidget {
 
             // 空状态
             if (assigned.value?.isEmpty == true && published.value?.isEmpty == true && pending.value?.isEmpty == true && done.value?.isEmpty == true)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 40),
-                child: Column(
-                  children: [
-                    const Text('★', style: TextStyle(fontSize: 40, color: AppColors.gold)),
-                    const SizedBox(height: 16),
-                    const Text('今天还没有小任务', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: AppColors.text)),
-                    const SizedBox(height: 6),
-                    const Text('先派一件小事给 TA，或者从模板挑一个。', style: AppText.caption),
-                    const SizedBox(height: 20),
-                    ElevatedButton(
-                      onPressed: () => context.push('/tasks/new'),
-                      child: const Text('+ 发布第一件小事'),
-                    ),
-                  ],
+              SizedBox(
+                height: 320,
+                child: StateView.empty(
+                  title: '今天还没有小任务',
+                  message: '先派一件小事给 TA，或者从模板挑一个。',
+                  actionLabel: '发布第一件小事',
+                  onAction: () => context.push('/tasks/new'),
                 ),
               ),
           ],
@@ -367,13 +484,28 @@ class TasksPage extends ConsumerWidget {
   Widget _sectionTitle(String text, int count) {
     return Row(
       children: [
-        Text(text, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.text)),
-        const SizedBox(width: 6),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-          decoration: BoxDecoration(color: AppColors.tint, borderRadius: BorderRadius.circular(8)),
-          child: Text('$count', style: const TextStyle(fontSize: 10, color: AppColors.brand, fontWeight: FontWeight.w500)),
-        ),
+        Text(text, style: AppText.title),
+        if (count > 0) ...[
+          const SizedBox(width: 8),
+          Container(
+            width: 20,
+            height: 20,
+            decoration: const BoxDecoration(
+              color: AppColors.primary,
+              shape: BoxShape.circle,
+            ),
+            child: Center(
+              child: Text(
+                '$count',
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.surface,
+                ),
+              ),
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -388,25 +520,38 @@ class TasksPage extends ConsumerWidget {
             Container(
               width: 22,
               height: 22,
-              decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: AppColors.tint, width: 1.5)),
-              child: Center(child: Container(width: 7, height: 7, decoration: const BoxDecoration(color: AppColors.brand, shape: BoxShape.circle))),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: AppColors.ink, width: AppStroke.base),
+              ),
+              child: Center(
+                child: AppIcon(AppIcons.check, size: 12, color: AppColors.ink),
+              ),
             ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(t.title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: AppColors.text)),
-                  const SizedBox(height: 1),
+                  Text(t.title, style: AppText.bodyBold),
+                  const SizedBox(height: 2),
                   Text(t.statusLabel, style: AppText.caption),
                 ],
               ),
             ),
             Row(
               children: [
-                Text('+${t.reward}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.goldDeep)),
+                Text(
+                  '+${t.reward}',
+                  style: const TextStyle(
+                    fontFamily: AppFont.display,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.primary,
+                  ),
+                ),
                 const SizedBox(width: 2),
-                const Text('★', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.gold)),
+                SvgPicture.asset('assets/stickers/sticker-star.svg', width: 12),
               ],
             ),
             if (showStatus) ...[
@@ -414,16 +559,16 @@ class TasksPage extends ConsumerWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: t.status == 'accepted' ? AppColors.greenBg : AppColors.goldBg,
-                  borderRadius: BorderRadius.circular(999),
+                  color: t.status == 'accepted' ? AppColors.soft : AppColors.soft,
+                  borderRadius: BorderRadius.circular(AppRadius.full),
                 ),
                 child: Text(
                   t.statusLabel,
-                  style: TextStyle(fontSize: 10, color: t.status == 'accepted' ? AppColors.green : AppColors.goldDeep),
+                  style: TextStyle(fontSize: 10, color: t.status == 'accepted' ? AppColors.mint : AppColors.sunnyDeep),
                 ),
               ),
             ],
-            const Icon(Icons.chevron_right, size: 14, color: AppColors.text3),
+            const AppIcon(AppIcons.chevronRight, size: 14, color: AppColors.text3),
           ],
         ),
       ),
@@ -441,89 +586,113 @@ class _DrawPreviewSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.sheet)),
+        borderRadius:
+            const BorderRadius.vertical(top: Radius.circular(AppRadius.sheet)),
+        border: Border.all(color: AppColors.ink, width: AppStroke.base),
       ),
-      padding: EdgeInsets.fromLTRB(20, 14, 20, 28 + MediaQuery.of(context).viewInsets.bottom),
+      padding: EdgeInsets.fromLTRB(
+          20, 14, 20, 28 + MediaQuery.of(context).viewInsets.bottom),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Center(
             child: Container(
-              width: 40, height: 4,
-              decoration: BoxDecoration(color: AppColors.borderStrong, borderRadius: BorderRadius.circular(2)),
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: AppColors.soft,
+                borderRadius: BorderRadius.circular(2),
+              ),
             ),
           ),
           const SizedBox(height: 20),
+          // 头部：图标 + 说明 + 奖励
           Row(
             children: [
               Container(
-                width: 40, height: 40,
-                decoration: const BoxDecoration(color: AppColors.goldBg, shape: BoxShape.circle),
-                child: const Center(child: Icon(Icons.auto_awesome, size: 20, color: AppColors.goldDeep)),
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: AppColors.sunny,
+                  borderRadius: BorderRadius.circular(AppRadius.tag),
+                  border:
+                      Border.all(color: AppColors.ink, width: AppStroke.thin),
+                ),
+                child: Center(
+                  child: AppIcon(AppIcons.sparkle,
+                      size: 20, color: AppColors.ink),
+                ),
               ),
               const SizedBox(width: 12),
               const Expanded(
-                child: Text('抽到一个小任务', style: TextStyle(fontSize: 13, color: AppColors.text2)),
+                child: Text('抽到一个小任务', style: AppText.caption),
               ),
-              Row(
-                children: [
-                  Text('+${task.reward}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AppColors.goldDeep)),
-                  const SizedBox(width: 2),
-                  const Text('★', style: TextStyle(fontSize: 13, color: AppColors.gold)),
-                ],
+              Text(
+                '+${task.reward} ★',
+                style: const TextStyle(
+                  fontFamily: AppFont.display,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.sunnyDeep,
+                ),
               ),
             ],
           ),
           const SizedBox(height: 16),
-          Text(task.title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AppColors.text)),
+          Text(task.title, style: AppText.title),
           if (task.description != null) ...[
             const SizedBox(height: 10),
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(color: AppColors.subtle, borderRadius: BorderRadius.circular(AppRadius.md)),
+              decoration: BoxDecoration(
+                color: AppColors.soft,
+                borderRadius: BorderRadius.circular(AppRadius.card),
+                border:
+                    Border.all(color: AppColors.ink, width: AppStroke.thin),
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text('完成标准', style: AppText.caption),
                   const SizedBox(height: 6),
-                  Text(task.description!, style: const TextStyle(fontSize: 13, height: 1.6, color: AppColors.text2)),
+                  Text(task.description!, style: AppText.label),
                 ],
               ),
             ),
           ],
-          const SizedBox(height: 8),
-          const Text('加入后会出现在「我在做」，完成并等 TA 确认才能拿到星星。', style: AppText.caption),
+          const SizedBox(height: 10),
+          const Text('加入后会出现在「我在做」，完成并等 TA 确认才能拿到星星。',
+              style: AppText.caption),
           const SizedBox(height: 20),
           Row(
             children: [
               Expanded(
                 flex: 2,
-                child: OutlinedButton(
+                child: BrutalButton(
+                  label: '算了',
+                  tone: BrutalButtonTone.secondary,
                   onPressed: () => Navigator.pop(context),
-                  child: const Text('算了'),
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
                 flex: 3,
-                child: OutlinedButton(
+                child: BrutalButton(
+                  label: '换一个',
+                  tone: BrutalButtonTone.secondary,
                   onPressed: () => Navigator.pop(context, 'reshuffle'),
-                  child: const Text('换一个'),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 10),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              onPressed: () => Navigator.pop(context, 'join'),
-              child: const Text('加入我的任务'),
-            ),
+          BrutalButton(
+            label: '加入我的任务',
+            onPressed: () => Navigator.pop(context, 'join'),
           ),
         ],
       ),
@@ -555,7 +724,7 @@ class _DoneSectionState extends State<_DoneSection> {
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: Row(
               children: [
-                Icon(_open ? Icons.expand_less : Icons.expand_more, size: 18, color: AppColors.text3),
+                AppIcon(AppIcons.expandMore, size: 18, color: AppColors.text3),
                 const SizedBox(width: 4),
                 Text('已完成 ${widget.tasks.length} 个', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.text2)),
               ],
@@ -568,7 +737,7 @@ class _DoneSectionState extends State<_DoneSection> {
             child: Column(
               children: [
                 for (var i = 0; i < widget.tasks.length; i++) ...[
-                  if (i > 0) const Divider(height: 1, color: AppColors.border),
+                  if (i > 0) const Divider(height: 1, color: AppColors.soft),
                   // 归档任务也要能点开看完成详情（照片、附言、谁确认的）
                   InkWell(
                     onTap: () => context.push('/tasks/${widget.tasks[i].id}'),
@@ -576,7 +745,7 @@ class _DoneSectionState extends State<_DoneSection> {
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                       child: Row(
                         children: [
-                          const Icon(Icons.check_circle, size: 18, color: AppColors.green),
+                          const AppIcon(AppIcons.checkCircle, size: 18, color: AppColors.mint),
                           const SizedBox(width: 10),
                           Expanded(
                             child: Column(
@@ -594,7 +763,7 @@ class _DoneSectionState extends State<_DoneSection> {
                           const SizedBox(width: 2),
                           const Text('★', style: TextStyle(fontSize: 11, color: AppColors.text3)),
                           const SizedBox(width: 4),
-                          const Icon(Icons.chevron_right, size: 14, color: AppColors.text3),
+                          const AppIcon(AppIcons.chevronRight, size: 14, color: AppColors.text3),
                         ],
                       ),
                     ),
@@ -605,6 +774,90 @@ class _DoneSectionState extends State<_DoneSection> {
           ),
         const SizedBox(height: 8),
       ],
+    );
+  }
+}
+
+
+/// 卡片内的局部加载占位（骨架条），不要用整页的 StateView.loading
+class _InlineLoading extends StatelessWidget {
+  const _InlineLoading();
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 60,
+          height: 10,
+          decoration: BoxDecoration(
+            color: AppColors.soft,
+            borderRadius: BorderRadius.circular(5),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Container(
+          width: 90,
+          height: 22,
+          decoration: BoxDecoration(
+            color: AppColors.soft,
+            borderRadius: BorderRadius.circular(6),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+
+/// 区块级加载骨架（三条骨架条）
+class _SectionLoading extends StatelessWidget {
+  const _SectionLoading();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 80,
+            height: 18,
+            decoration: BoxDecoration(
+              color: AppColors.soft,
+              borderRadius: BorderRadius.circular(AppRadius.tag),
+            ),
+          ),
+          const SizedBox(height: 10),
+          AppCard(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  height: 12,
+                  decoration: BoxDecoration(
+                    color: AppColors.soft,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  width: 180,
+                  height: 12,
+                  decoration: BoxDecoration(
+                    color: AppColors.soft,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

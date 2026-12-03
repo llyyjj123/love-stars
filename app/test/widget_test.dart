@@ -28,6 +28,7 @@ class FakeApi extends ApiClient {
   List<Item> itemList = [];
   int drawCalls = 0;
   int joinCalls = 0;
+  final List<String> taskActions = [];
 
   @override
   Future<Map<String, dynamic>> me() async => {
@@ -82,6 +83,25 @@ class FakeApi extends ApiClient {
 
   @override
   Future<Task?> taskById(String taskId) async => taskDetail;
+
+  @override
+  Future<Task> taskAction(String taskId, String action,
+      {String? photoUrl, String? note}) async {
+    taskActions.add(action);
+    // 模拟确认后状态变成 confirmed
+    if (action == 'confirm' && taskDetail != null) {
+      taskDetail = Task(
+        id: taskDetail!.id,
+        origin: taskDetail!.origin,
+        publisherId: taskDetail!.publisherId,
+        assigneeId: taskDetail!.assigneeId,
+        title: taskDetail!.title,
+        reward: taskDetail!.reward,
+        status: 'confirmed',
+      );
+    }
+    return taskDetail!;
+  }
 
   @override
   Future<List<Gift>> gifts({String scope = 'sent'}) async =>
@@ -297,6 +317,10 @@ void main() {
   });
 
   testWidgets('任务页：没有系统任务时显示"抽一个"，点击后显示任务', (tester) async {
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     final api = FakeApi('user-a');
     await tester.pumpWidget(harness(const TasksPage(), api));
     await tester.pumpAndSettle();
@@ -397,6 +421,47 @@ void main() {
     expect(find.textContaining('确认完成，给 2 星'), findsOneWidget, reason: '系统任务的确认方也要能确认');
   });
 
+
+  testWidgets('任务详情：点确认按钮先弹二次确认，不直接扣星', (tester) async {
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final api = FakeApi('user-a')
+      ..taskDetail = Task(
+        id: 't9',
+        origin: 'custom',
+        publisherId: 'user-a',
+        assigneeId: 'user-b',
+        title: '洗碗',
+        reward: 5,
+        status: 'submitted',
+      );
+    await tester.pumpWidget(harness(const TaskDetailPage(taskId: 't9'), api));
+    await tester.pumpAndSettle();
+
+    // 点确认按钮
+    await tester.tap(find.textContaining('确认完成，给 5 星'));
+    await tester.pumpAndSettle();
+
+    // 应该弹二次确认，还没调接口
+    expect(find.textContaining('确认给 TA 5 颗星'), findsOneWidget);
+    expect(api.taskActions, isEmpty, reason: '二次确认前不能扣星');
+
+    // 点「再想想」应关闭弹层
+    await tester.tap(find.text('再想想'));
+    await tester.pumpAndSettle();
+    expect(api.taskActions, isEmpty);
+
+    // 再点确认按钮 → 点「确认给星」才真正调接口
+    await tester.tap(find.textContaining('确认完成，给 5 星'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('确认给星'));
+    await tester.pumpAndSettle();
+    expect(api.taskActions, contains('confirm'));
+  });
+
   testWidgets('任务详情：我自己提交的，标签是「我的提交」', (tester) async {
     tester.view.physicalSize = const Size(1200, 2400);
     tester.view.devicePixelRatio = 1.0;
@@ -444,6 +509,10 @@ void main() {
   });
 
   testWidgets('归档任务可以点开查看详情', (tester) async {
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     tester.view.physicalSize = const Size(1200, 2400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);

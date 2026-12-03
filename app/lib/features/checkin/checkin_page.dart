@@ -1,11 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+
 import '../../core/nav.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/providers/providers.dart';
 import '../../widgets/app_card.dart';
+import '../../widgets/app_icon.dart';
+import '../../widgets/brutal_button.dart';
+import '../../widgets/brutal_tag.dart';
 import '../../widgets/gradient_scaffold.dart';
+import '../../widgets/nav_back.dart';
+import '../../widgets/state_view.dart';
 
+/// 签到页
+///
+/// 结构：导航栏 → 页头 → 主卡（连签天数 + 第7天奖励 + 7个日期圈 + 签到按钮）→ 规则卡 → 底部提示
 class CheckinPage extends ConsumerStatefulWidget {
   const CheckinPage({super.key});
 
@@ -30,7 +40,8 @@ class _CheckinPageState extends ConsumerState<CheckinPage> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('$e')));
       }
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -44,25 +55,7 @@ class _CheckinPageState extends ConsumerState<CheckinPage> {
     return GradientScaffold(
       child: Column(
         children: [
-          // 导航
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-            child: Row(
-              children: [
-                IconButton(
-                  onPressed: () => popOrHome(context),
-                  icon: const Icon(Icons.arrow_back),
-                  style: IconButton.styleFrom(backgroundColor: AppColors.surface),
-                ),
-                const Expanded(
-                  child: Center(
-                    child: Text('签到', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.text)),
-                  ),
-                ),
-                const SizedBox(width: 40),
-              ],
-            ),
-          ),
+          NavHeader(title: '签到', onBack: () => popOrHome(context)),
           Expanded(
             child: state.when(
               data: (s) {
@@ -73,34 +66,57 @@ class _CheckinPageState extends ConsumerState<CheckinPage> {
                 final reward = nextDay == 7 ? 5 : 1;
 
                 return ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
                   children: [
-                    const Text('今天打个卡', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: AppColors.text)),
-                    const SizedBox(height: 4),
-                    const Text('每天 1 星 · 第 7 天 +5', style: AppText.label),
-                    const SizedBox(height: 16),
+                    // 页头
+                    Row(
+                      children: [
+                        SvgPicture.asset(
+                          'assets/illustrations/bear-cheer.svg',
+                          width: 56,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  const Text('今天打个卡',
+                                      style: AppText.pageTitle),
+                                  const SizedBox(width: 6),
+                                  SvgPicture.asset(
+                                    'assets/stickers/sticker-heart.svg',
+                                    width: 16,
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 2),
+                              const Text('每天 1 星 · 第 7 天 +5',
+                                  style: AppText.caption),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
 
                     // 主卡
                     AppCard(
-                      color: AppColors.pinkSoft,
+                      color: AppColors.soft,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Row(
                             children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(999)),
-                                child: const Row(
-                                  children: [
-                                    Text('★', style: TextStyle(fontSize: 10, color: AppColors.goldDeep)),
-                                    SizedBox(width: 4),
-                                    Text('每日签到', style: TextStyle(fontSize: 11, color: AppColors.goldDeep)),
-                                  ],
-                                ),
+                              const BrutalTag(
+                                label: '每日签到',
+                                tone: BrutalTagTone.warn,
+                                dot: true,
                               ),
                               const Spacer(),
-                              Text('本周第 $nextDay 天', style: AppText.caption),
+                              Text('本周第 $nextDay 天',
+                                  style: AppText.caption),
                             ],
                           ),
                           const SizedBox(height: 14),
@@ -109,26 +125,47 @@ class _CheckinPageState extends ConsumerState<CheckinPage> {
                             children: [
                               Expanded(
                                 child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.baseline,
                                   textBaseline: TextBaseline.alphabetic,
                                   children: [
-                                    Text('$streak', style: const TextStyle(fontSize: 48, fontWeight: FontWeight.w900, color: AppColors.text)),
+                                    Text('$streak', style: AppText.num36),
                                     const SizedBox(width: 6),
-                                    const Text('天', style: TextStyle(fontSize: 16, color: AppColors.text2)),
+                                    const Text('天',
+                                        style: TextStyle(
+                                            fontSize: 14,
+                                            color: AppColors.text2)),
                                   ],
                                 ),
                               ),
-                              // 这是「第 7 天奖励预告」，规则固定 +5，不随今天是第几天变化。
-                              // 之前用 +$reward 显示的是「今天能拿多少」，第 1 天就变成「第 7 天 +1★」。
+                              // 第 7 天奖励预告（规则固定 +5）
                               Container(
                                 width: 76,
                                 height: 76,
-                                decoration: const BoxDecoration(color: AppColors.surface, shape: BoxShape.circle),
+                                decoration: BoxDecoration(
+                                  color: AppColors.sunny,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                      color: AppColors.ink,
+                                      width: AppStroke.base),
+                                  boxShadow: AppShadow.tagList,
+                                ),
                                 child: const Column(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
-                                    Text('第 7 天', style: TextStyle(fontSize: 11, color: AppColors.text2)),
-                                    Text('+5★', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: AppColors.goldDeep)),
+                                    Text('第 7 天',
+                                        style: TextStyle(
+                                            fontSize: 10,
+                                            color: AppColors.ink)),
+                                    Text(
+                                      '+5★',
+                                      style: TextStyle(
+                                        fontFamily: AppFont.display,
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.ink,
+                                      ),
+                                    ),
                                   ],
                                 ),
                               ),
@@ -140,47 +177,60 @@ class _CheckinPageState extends ConsumerState<CheckinPage> {
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               for (var i = 1; i <= 7; i++)
-                                _dayCircle(i, signedToday ? i <= (streak % 7 == 0 ? 7 : streak % 7) : i <= (streak % 7), i == nextDay),
+                                _dayCircle(
+                                  i,
+                                  signedToday
+                                      ? i <= (streak % 7 == 0 ? 7 : streak % 7)
+                                      : i <= (streak % 7),
+                                  i == nextDay,
+                                ),
                             ],
                           ),
                           const SizedBox(height: 18),
-                          SizedBox(
-                            width: double.infinity,
-                            child: ElevatedButton(
-                              onPressed: signedToday || _loading ? null : _checkIn,
-                              child: _loading
-                                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                                  : Text(signedToday ? '今天已经签过啦' : '签到领 $reward★'),
-                            ),
+                          BrutalButton(
+                            label: signedToday ? '今天已经签过啦' : '签到领 $reward★',
+                            onPressed:
+                                signedToday || _loading ? null : _checkIn,
                           ),
                         ],
                       ),
                     ),
                     const SizedBox(height: 12),
 
-                    const SizedBox(height: 12),
-
-                    // 规则
+                    // 规则卡
                     AppCard(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('签到规则', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.text)),
-                          const SizedBox(height: 10),
-                          _rule('每天 +1 星'),
-                          _rule('连续第 7 天额外 +5 星'),
-                          _rule('每 7 天循环一次'),
-                          _rule('不补签，断签后连续数归 1'),
+                          Row(
+                            children: [
+                              const Text('签到规则', style: AppText.title),
+                              const Spacer(),
+                              Text('每 7 天循环一次',
+                                  style: AppText.caption),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          _rule('每天签到 +1 星', '零点刷新，别忘了',
+                              AppIcons.check, AppColors.mint),
+                          _rule('连续第 7 天额外 +5 星', '中断后从第 1 天重新计数',
+                              AppIcons.sparkle, AppColors.sunny),
                         ],
                       ),
                     ),
                     const SizedBox(height: 16),
-                    Center(child: Text(_footerHint(streak, signedToday), style: AppText.caption)),
+                    Center(
+                      child: Text(_footerHint(streak, signedToday),
+                          style: AppText.caption),
+                    ),
                   ],
                 );
               },
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, _) => Center(child: Text('加载失败：$e', style: const TextStyle(color: Colors.redAccent))),
+              loading: () => const StateView.loading(),
+              error: (e, _) => StateView.error(
+                message: '签到状态没取到，点一下重试',
+                onAction: () => ref.invalidate(checkInStateProvider),
+              ),
             ),
           ),
         ],
@@ -188,10 +238,9 @@ class _CheckinPageState extends ConsumerState<CheckinPage> {
     );
   }
 
-  /// 底部提示：按今天第几天动态生成，不再写死"连续 7 天就满啦"
   String _footerHint(int streak, bool signedToday) {
-    final inCycle = streak % 7;                       // 本轮已签几天
-    final dayAfter = signedToday ? streak : inCycle + 1;  // 今天签完是第几天
+    final inCycle = streak % 7;
+    final dayAfter = signedToday ? streak : inCycle + 1;
     final left = 7 - (dayAfter % 7 == 0 ? 7 : dayAfter % 7);
     if (signedToday && inCycle == 0 && streak > 0) return '满 7 天啦，明天开始新一轮';
     if (left == 0) return '满 7 天啦，明天开始新一轮';
@@ -200,6 +249,7 @@ class _CheckinPageState extends ConsumerState<CheckinPage> {
     return '今天签完是第 $dayAfter 天，还差 $left 天';
   }
 
+  /// 日期圈：完成=实心莓红+白勾，今天=虚线描边+星星，未来=白底描边+数字
   Widget _dayCircle(int day, bool done, bool isToday) {
     return Column(
       children: [
@@ -208,32 +258,71 @@ class _CheckinPageState extends ConsumerState<CheckinPage> {
           height: 34,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: done ? AppColors.brand : AppColors.surface,
-            border: isToday && !done ? Border.all(color: AppColors.brand, width: 1.5) : null,
+            color: done
+                ? AppColors.primary
+                : (isToday ? AppColors.surface : AppColors.surface),
+            border: Border.all(
+              color: isToday && !done
+                  ? AppColors.primary
+                  : (done ? AppColors.ink : AppColors.text3),
+              width: isToday && !done ? AppStroke.base : AppStroke.thin,
+            ),
+            boxShadow: done ? AppShadow.tagList : null,
           ),
           child: Center(
             child: done
-                ? const Icon(Icons.check, size: 16, color: AppColors.onBrand)
-                : Text(
-                    isToday ? '★' : '$day',
-                    style: TextStyle(fontSize: 13, color: isToday ? AppColors.brand : AppColors.text3),
-                  ),
+                ? const AppIcon(AppIcons.check,
+                    size: 16, color: AppColors.surface)
+                : (isToday
+                    ? const AppIcon(AppIcons.starLine,
+                        size: 15, color: AppColors.primary)
+                    : Text(
+                        '$day',
+                        style: const TextStyle(
+                            fontSize: 12, color: AppColors.text3),
+                      )),
           ),
         ),
         const SizedBox(height: 4),
-        Text(isToday ? '今天' : 'D$day', style: TextStyle(fontSize: 9, color: isToday ? AppColors.brand : AppColors.text3)),
+        Text(
+          isToday ? '今天' : 'D$day',
+          style: TextStyle(
+            fontSize: 9,
+            fontWeight: isToday ? FontWeight.w700 : FontWeight.w400,
+            color: isToday ? AppColors.primary : AppColors.text3,
+          ),
+        ),
       ],
     );
   }
 
-  Widget _rule(String text) {
+  Widget _rule(String title, String sub, String icon, Color tone) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.only(bottom: 10),
       child: Row(
         children: [
-          const Icon(Icons.check, size: 12, color: AppColors.green),
-          const SizedBox(width: 6),
-          Text(text, style: AppText.label),
+          Container(
+            width: 30,
+            height: 30,
+            decoration: BoxDecoration(
+              color: tone,
+              shape: BoxShape.circle,
+              border: Border.all(color: AppColors.ink, width: AppStroke.thin),
+            ),
+            child: Center(
+              child: AppIcon(icon, size: 15, color: AppColors.ink),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: AppText.labelBold),
+                Text(sub, style: AppText.caption),
+              ],
+            ),
+          ),
         ],
       ),
     );

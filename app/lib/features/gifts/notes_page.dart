@@ -1,12 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../core/nav.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/models/models.dart';
 import '../../data/providers/providers.dart';
 import '../../widgets/app_card.dart';
+import '../../widgets/app_icon.dart';
+import '../../widgets/brutal_button.dart';
 import '../../widgets/gradient_scaffold.dart';
+import '../../widgets/nav_back.dart';
+import '../../widgets/state_view.dart';
 
 /// 小纸条 —— 所有送星星时写下的留言，送出和收到的都在这里
 class NotesPage extends ConsumerStatefulWidget {
@@ -16,7 +22,8 @@ class NotesPage extends ConsumerStatefulWidget {
   ConsumerState<NotesPage> createState() => _NotesPageState();
 }
 
-class _NotesPageState extends ConsumerState<NotesPage> with SingleTickerProviderStateMixin {
+class _NotesPageState extends ConsumerState<NotesPage>
+    with SingleTickerProviderStateMixin {
   late final TabController _tab = TabController(length: 2, vsync: this);
 
   @override
@@ -33,35 +40,62 @@ class _NotesPageState extends ConsumerState<NotesPage> with SingleTickerProvider
     return GradientScaffold(
       child: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: Row(
-              children: [
-                IconButton(
-                  onPressed: () => popOrHome(context),
-                  icon: const Icon(Icons.arrow_back),
-                  style: IconButton.styleFrom(backgroundColor: AppColors.surface),
+          NavHeader(
+            title: '小纸条',
+            onBack: () => popOrHome(context),
+            trailing: GestureDetector(
+              onTap: () => context.push('/me/gift'),
+              child: Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(AppRadius.btn),
+                  border:
+                      Border.all(color: AppColors.ink, width: AppStroke.base),
+                  boxShadow: AppShadow.tagList,
                 ),
-                const Expanded(
-                  child: Center(
-                    child: Text('小纸条', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.text)),
-                  ),
+                child: Center(
+                  child: AppIcon(AppIcons.heart,
+                      size: 18, color: AppColors.primary),
                 ),
-                IconButton(
-                  onPressed: () => context.push('/me/gift'),
-                  icon: const Icon(Icons.favorite_border),
-                  style: IconButton.styleFrom(backgroundColor: AppColors.surface),
-                ),
-              ],
+              ),
             ),
           ),
-          TabBar(
-            controller: _tab,
-            labelColor: AppColors.brand,
-            unselectedLabelColor: AppColors.text3,
-            indicatorColor: AppColors.brand,
-            tabs: const [Tab(text: '我收到的'), Tab(text: '我送出的')],
+          // 描边胶囊 Tab
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Container(
+              height: 40,
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: AppColors.soft,
+                borderRadius: BorderRadius.circular(AppRadius.btn),
+                border: Border.all(color: AppColors.ink, width: AppStroke.thin),
+              ),
+              child: TabBar(
+                controller: _tab,
+                indicator: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(9),
+                  border: Border.all(color: AppColors.ink, width: 1),
+                  boxShadow: AppShadow.tagList,
+                ),
+                indicatorSize: TabBarIndicatorSize.tab,
+                dividerColor: Colors.transparent,
+                labelColor: AppColors.ink,
+                unselectedLabelColor: AppColors.text2,
+                labelStyle:
+                    const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                unselectedLabelStyle: const TextStyle(fontSize: 13),
+                tabs: const [
+                  Tab(text: '我收到的'),
+                  Tab(text: '我送出的'),
+                ],
+              ),
+            ),
           ),
+          const SizedBox(height: 8),
           Expanded(
             child: TabBarView(
               controller: _tab,
@@ -80,72 +114,72 @@ class _NotesPageState extends ConsumerState<NotesPage> with SingleTickerProvider
     return async.when(
       data: (list) {
         if (list.isEmpty) {
-          return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Text('★', style: TextStyle(fontSize: 44, color: AppColors.gold)),
-                const SizedBox(height: 14),
-                Text(incoming ? '还没有收到小纸条' : '还没有送过小纸条', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: AppColors.text)),
-                const SizedBox(height: 6),
-                Text(
-                  incoming ? 'TA 送星星时写的留言会出现在这里' : '送星星时写一句话，TA 就会收到',
-                  style: AppText.caption,
-                ),
-                const SizedBox(height: 18),
-                ElevatedButton(
-                  onPressed: () => context.push('/me/gift'),
-                  child: const Text('去送星星'),
-                ),
-              ],
-            ),
+          return StateView.empty(
+            illustration: 'assets/illustrations/bear-rest.svg',
+            title: incoming ? '还没有收到小纸条' : '还没有送过小纸条',
+            message: incoming ? 'TA 送星星时写的留言会出现在这里' : '送星星时写一句话，TA 就会收到',
+            actionLabel: incoming ? null : '去送星星',
+            onAction: incoming ? null : () => context.push('/me/gift'),
           );
         }
         return RefreshIndicator(
           onRefresh: () async {
             ref.invalidate(giftsSentProvider);
             ref.invalidate(giftsReceivedProvider);
-            await ref.read((incoming ? giftsReceivedProvider : giftsSentProvider).future);
+            await ref.read(
+                (incoming ? giftsReceivedProvider : giftsSentProvider).future);
           },
           child: ListView.separated(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
             itemCount: list.length,
             separatorBuilder: (_, __) => const SizedBox(height: 10),
             itemBuilder: (context, i) => _noteCard(list[i], incoming),
           ),
         );
       },
-      loading: () => const Center(child: CircularProgressIndicator(strokeWidth: 2)),
-      error: (e, _) => Center(child: Text('加载失败：$e', style: const TextStyle(color: Colors.redAccent))),
+      loading: () => const StateView.loading(),
+      error: (e, _) => StateView.error(
+        message: '小纸条没取到，点一下重试',
+        onAction: () {
+          ref.invalidate(giftsSentProvider);
+          ref.invalidate(giftsReceivedProvider);
+        },
+      ),
     );
   }
 
   Widget _noteCard(Gift g, bool incoming) {
     final hasNote = g.note != null && g.note!.isNotEmpty;
     return AppCard(
-      color: incoming ? AppColors.pinkSoft : AppColors.surface,
+      color: incoming ? AppColors.soft : AppColors.surface,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(Icons.favorite, size: 12, color: AppColors.pink),
-              const SizedBox(width: 6),
-              Text(
-                incoming ? '收到 ${g.amount} 颗星' : '送出 ${g.amount} 颗星',
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.text),
+              // 左侧贴纸
+              SvgPicture.asset(
+                incoming
+                    ? 'assets/stickers/sticker-heart.svg'
+                    : 'assets/stickers/sticker-gift.svg',
+                width: 18,
+
               ),
-              const Spacer(),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  incoming ? '收到 ${g.amount} 颗星' : '送出 ${g.amount} 颗星',
+                  style: AppText.labelBold,
+                ),
+              ),
               Text(_fmt(g.createdAt), style: AppText.caption),
             ],
           ),
-          if (hasNote) ...[
-            const SizedBox(height: 10),
-            Text('「${g.note}」', style: const TextStyle(fontSize: 15, height: 1.6, color: AppColors.text)),
-          ] else ...[
-            const SizedBox(height: 8),
+          const SizedBox(height: 10),
+          if (hasNote)
+            Text('「${g.note}」', style: AppText.body)
+          else
             const Text('（没有留言）', style: AppText.caption),
-          ],
         ],
       ),
     );

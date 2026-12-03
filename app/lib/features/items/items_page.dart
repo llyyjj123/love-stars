@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/theme/tokens.dart';
+import '../../widgets/app_icon.dart';
 import '../../data/models/models.dart';
 import '../../data/providers/providers.dart';
 import '../../widgets/app_card.dart';
+import '../../widgets/brutal_tag.dart';
+import '../../widgets/state_view.dart';
 import '../../widgets/gradient_scaffold.dart';
 import 'item_art.dart';
 
@@ -47,20 +51,22 @@ class _ItemsPageState extends ConsumerState<ItemsPage> with SingleTickerProvider
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('我们的小确幸', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: AppColors.text)),
+                      Text('我们的小确幸', style: AppText.pageTitle),
                       SizedBox(height: 2),
                       Text('用星星换一点小开心', style: AppText.caption),
                     ],
                   ),
                 ),
-                OutlinedButton(
-                  onPressed: () => _tab.animateTo(2),
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(84, 34),
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    textStyle: const TextStyle(fontSize: 12),
+                GestureDetector(
+                  onTap: () => _tab.animateTo(2),
+                  child: const Text(
+                    '兑换记录 ›',
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: AppColors.primaryDeep,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
-                  child: const Text('兑换记录 ›'),
                 ),
               ],
             ),
@@ -73,13 +79,11 @@ class _ItemsPageState extends ConsumerState<ItemsPage> with SingleTickerProvider
             child: AppCard(
               child: Row(
                 children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: const BoxDecoration(color: AppColors.goldBg, shape: BoxShape.circle),
-                    child: const Center(child: Text('★', style: TextStyle(fontSize: 18, color: AppColors.goldDeep))),
+                  SvgPicture.asset(
+                    'assets/illustrations/bear-star.svg',
+                    width: 44,
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: wallet.when(
                       data: (w) => Column(
@@ -87,28 +91,38 @@ class _ItemsPageState extends ConsumerState<ItemsPage> with SingleTickerProvider
                         children: [
                           const Text('我的星星', style: AppText.caption),
                           const SizedBox(height: 2),
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.baseline,
-                            textBaseline: TextBaseline.alphabetic,
-                            children: [
-                              Text('${w.balance}', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: AppColors.text)),
-                              const SizedBox(width: 3),
-                              const Text('颗', style: AppText.caption),
-                            ],
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.baseline,
+                              textBaseline: TextBaseline.alphabetic,
+                              children: [
+                                Text('${w.balance}', style: AppText.num28),
+                                const SizedBox(width: 3),
+                                const Text('颗', style: AppText.caption),
+                              ],
+                            ),
                           ),
                         ],
                       ),
-                      loading: () => const SizedBox(height: 44, child: Center(child: CircularProgressIndicator(strokeWidth: 2))),
-                      error: (e, _) => Text('$e', style: const TextStyle(fontSize: 11, color: Colors.redAccent)),
+                      loading: () => const _InlineLoading(),
+                      error: (e, _) => GestureDetector(
+                        onTap: () => ref.invalidate(walletProvider),
+                        child: const Text(
+                          '余额没取到，点此重试',
+                          style: TextStyle(fontSize: 12, color: AppColors.coral),
+                        ),
+                      ),
                     ),
                   ),
                   inbox.when(
                     data: (list) => list.isEmpty
                         ? const SizedBox.shrink()
-                        : Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                            decoration: BoxDecoration(color: AppColors.tint, borderRadius: BorderRadius.circular(999)),
-                            child: Text('待我兑现 ${list.length}', style: const TextStyle(fontSize: 11, color: AppColors.brand, fontWeight: FontWeight.w500)),
+                        : BrutalTag(
+                            label: '待我兑现 ${list.length}',
+                            tone: BrutalTagTone.primary,
+                            dot: true,
                           ),
                     loading: () => const SizedBox.shrink(),
                     error: (_, __) => const SizedBox.shrink(),
@@ -125,15 +139,25 @@ class _ItemsPageState extends ConsumerState<ItemsPage> with SingleTickerProvider
             child: Container(
               height: 40,
               padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(color: AppColors.tintSoft, borderRadius: BorderRadius.circular(AppRadius.md)),
+              decoration: BoxDecoration(
+                color: AppColors.soft,
+                borderRadius: BorderRadius.circular(AppRadius.btn),
+                border: Border.all(color: AppColors.ink, width: AppStroke.thin),
+              ),
               child: TabBar(
                 controller: _tab,
-                indicator: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(9)),
+                indicator: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(9),
+                  border: Border.all(color: AppColors.ink, width: 1),
+                  boxShadow: AppShadow.tagList,
+                ),
                 indicatorSize: TabBarIndicatorSize.tab,
                 dividerColor: Colors.transparent,
-                labelColor: AppColors.brand,
+                labelColor: AppColors.ink,
                 unselectedLabelColor: AppColors.text2,
-                labelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                labelStyle:
+                    const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
                 unselectedLabelStyle: const TextStyle(fontSize: 13),
                 tabs: [
                   const Tab(text: '可兑换'),
@@ -145,16 +169,24 @@ class _ItemsPageState extends ConsumerState<ItemsPage> with SingleTickerProvider
                         if ((inbox.value?.length ?? 0) > 0) ...[
                           const SizedBox(width: 4),
                           Container(
-                            constraints: const BoxConstraints(minWidth: 15, minHeight: 15),
-                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            constraints: const BoxConstraints(
+                                minWidth: 15, minHeight: 15),
+                            padding:
+                                const EdgeInsets.symmetric(horizontal: 4),
                             decoration: BoxDecoration(
-                              color: AppColors.brand,
-                              borderRadius: BorderRadius.circular(999),
+                              color: AppColors.primary,
+                              borderRadius: BorderRadius.circular(AppRadius.full),
+                              border: Border.all(
+                                  color: AppColors.ink, width: 1),
                             ),
                             child: Center(
                               child: Text(
                                 '${inbox.value!.length}',
-                                style: const TextStyle(fontSize: 9, color: AppColors.onBrand, fontWeight: FontWeight.w700),
+                                style: const TextStyle(
+                                  fontSize: 9,
+                                  color: AppColors.surface,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
                           ),
@@ -197,23 +229,11 @@ class _RedeemableTab extends ConsumerWidget {
     return items.when(
       data: (list) {
         if (list.isEmpty) {
-          return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Text('★', style: TextStyle(fontSize: 48, color: AppColors.gold)),
-                const SizedBox(height: 16),
-                const Text('还没有可兑换的物品', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: AppColors.text)),
-                const SizedBox(height: 6),
-                const Text('等 TA 上架一点小心意，就能用星星换啦。', style: AppText.caption),
-                const SizedBox(height: 20),
-                ElevatedButton(
-                  onPressed: () => context.go('/tasks'),
-                  style: ElevatedButton.styleFrom(minimumSize: const Size(220, 48)),
-                  child: const Text('去完成任务赚星星'),
-                ),
-              ],
-            ),
+          return StateView.empty(
+            title: '还没有可兑换的物品',
+            message: '等 TA 上架一点小心意，就能用星星换啦。',
+            actionLabel: '去完成任务赚星星',
+            onAction: () => context.go('/tasks'),
           );
         }
 
@@ -259,19 +279,56 @@ class _RedeemableTab extends ConsumerWidget {
                           it.name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.text),
+                          style: AppText.labelBold,
                         ),
                         const SizedBox(height: 4),
                         Row(
                           children: [
-                            Text('${it.priceStars}', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: affordable ? AppColors.goldDeep : AppColors.text3)),
-                            const SizedBox(width: 2),
-                            Text('★', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: affordable ? AppColors.gold : AppColors.text3)),
-                            const Spacer(),
+                            Flexible(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  '${it.priceStars} 颗',
+                                  style: TextStyle(
+                                    fontFamily: AppFont.display,
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
+                                    color: affordable
+                                        ? AppColors.primary
+                                        : AppColors.text3,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(color: AppColors.tint, borderRadius: BorderRadius.circular(AppRadius.sm)),
-                              child: const Text('兑换', style: TextStyle(fontSize: 11, color: AppColors.brand, fontWeight: FontWeight.w500)),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 10, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: affordable
+                                    ? AppColors.primary
+                                    : AppColors.soft,
+                                borderRadius:
+                                    BorderRadius.circular(AppRadius.tag),
+                                border: Border.all(
+                                  color: affordable
+                                      ? AppColors.ink
+                                      : AppColors.text3,
+                                  width: AppStroke.thin,
+                                ),
+                                boxShadow: affordable ? AppShadow.tagList : null,
+                              ),
+                              child: Text(
+                                '兑换',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: affordable
+                                      ? AppColors.surface
+                                      : AppColors.text3,
+                                ),
+                              ),
                             ),
                           ],
                         ),
@@ -284,8 +341,11 @@ class _RedeemableTab extends ConsumerWidget {
           },
         );
       },
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (e, _) => Center(child: Text('加载失败：$e', style: const TextStyle(color: Colors.redAccent))),
+      loading: () => const StateView.loading(),
+      error: (e, _) => StateView.error(
+        message: '物品没取到，点一下重试',
+        onAction: () => ref.invalidate(itemsProvider),
+      ),
     );
   }
 
@@ -302,9 +362,11 @@ class _RedeemableTab extends ConsumerWidget {
         builder: (ctx, setState) {
           final bottomInset = MediaQuery.of(ctx).viewInsets.bottom;
           return Container(
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: AppColors.surface,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.sheet)),
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(AppRadius.sheet)),
+              border: Border.all(color: AppColors.ink, width: AppStroke.base),
             ),
             // 弹层内容（插画 + 描述 + 数量 + 留言 + 余额预览）在小屏上会超过一屏，
             // 必须可滚动，否则会溢出。键盘弹出时用 bottomInset 让出空间。
@@ -316,7 +378,14 @@ class _RedeemableTab extends ConsumerWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                Container(width: 40, height: 4, decoration: BoxDecoration(color: AppColors.borderStrong, borderRadius: BorderRadius.circular(2))),
+                Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: AppColors.soft,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
                 const SizedBox(height: 18),
                 ItemArt(item: item, size: 96, radius: AppRadius.lg),
                 const SizedBox(height: 14),
@@ -336,7 +405,7 @@ class _RedeemableTab extends ConsumerWidget {
                 // 物品行
                 Container(
                   padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(color: AppColors.subtle, borderRadius: BorderRadius.circular(AppRadius.md)),
+                  decoration: BoxDecoration(color: AppColors.soft, borderRadius: BorderRadius.circular(AppRadius.btn)),
                   child: Row(
                     children: [
                       ItemArt(item: item, size: 48, radius: AppRadius.md),
@@ -352,9 +421,9 @@ class _RedeemableTab extends ConsumerWidget {
                       ),
                       Row(
                         children: [
-                          Text('${item.priceStars}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AppColors.goldDeep)),
+                          Text('${item.priceStars}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AppColors.sunnyDeep)),
                           const SizedBox(width: 2),
-                          const Text('★', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.gold)),
+                          const Text('★', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.sunny)),
                         ],
                       ),
                     ],
@@ -376,11 +445,11 @@ class _RedeemableTab extends ConsumerWidget {
                     ),
                     Container(
                       height: 36,
-                      decoration: BoxDecoration(color: AppColors.subtle, borderRadius: BorderRadius.circular(AppRadius.sm), border: Border.all(color: AppColors.border)),
+                      decoration: BoxDecoration(color: AppColors.soft, borderRadius: BorderRadius.circular(AppRadius.tag), border: Border.all(color: AppColors.soft)),
                       child: Row(
                         children: [
                           IconButton(
-                            icon: const Icon(Icons.remove, size: 16),
+                            icon: const AppIcon(AppIcons.remove, size: 16),
                             onPressed: qty.value > 1 ? () => setState(() => qty.value--) : null,
                             constraints: const BoxConstraints(minWidth: 36),
                           ),
@@ -389,7 +458,7 @@ class _RedeemableTab extends ConsumerWidget {
                             child: Text('${qty.value}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                           ),
                           IconButton(
-                            icon: const Icon(Icons.add, size: 16),
+                            icon: const AppIcon(AppIcons.add, size: 16),
                             onPressed: qty.value < 99 ? () => setState(() => qty.value++) : null,
                             constraints: const BoxConstraints(minWidth: 36),
                           ),
@@ -413,7 +482,7 @@ class _RedeemableTab extends ConsumerWidget {
                 // 余额预览
                 Container(
                   padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(color: AppColors.goldBg, borderRadius: BorderRadius.circular(AppRadius.md)),
+                  decoration: BoxDecoration(color: AppColors.soft, borderRadius: BorderRadius.circular(AppRadius.btn)),
                   child: Row(
                     children: [
                       Expanded(
@@ -431,10 +500,10 @@ class _RedeemableTab extends ConsumerWidget {
                           style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w900,
-                            color: balance - item.priceStars * qty.value >= 0 ? AppColors.goldDeep : Colors.redAccent,
+                            color: balance - item.priceStars * qty.value >= 0 ? AppColors.sunnyDeep : Colors.redAccent,
                           )),
                       const SizedBox(width: 2),
-                      const Text('★', style: TextStyle(fontSize: 12, color: AppColors.gold)),
+                      const Text('★', style: TextStyle(fontSize: 12, color: AppColors.sunny)),
                     ],
                   ),
                 ),
@@ -449,7 +518,7 @@ class _RedeemableTab extends ConsumerWidget {
                       padding: const EdgeInsets.only(bottom: 10),
                       child: Row(
                         children: [
-                          const Icon(Icons.info_outline, size: 14, color: AppColors.brand),
+                          const AppIcon(AppIcons.infoOutline, size: 14, color: AppColors.primary),
                           const SizedBox(width: 6),
                           Expanded(
                             // inbox = fulfillBy 是我的兑换单，也就是「我欠 TA 的」
@@ -535,17 +604,9 @@ class _InboxTab extends ConsumerWidget {
     return inbox.when(
       data: (list) {
         if (list.isEmpty) {
-          return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Text('★', style: TextStyle(fontSize: 48, color: AppColors.gold)),
-                const SizedBox(height: 16),
-                const Text('还没有等你兑现的事', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: AppColors.text)),
-                const SizedBox(height: 6),
-                const Text('TA 用星星换了东西，就会出现在这里。', style: AppText.caption),
-              ],
-            ),
+          return const StateView.empty(
+            title: '还没有等你兑现的事',
+            message: 'TA 用星星换了东西，就会出现在这里。',
           );
         }
         return ListView.separated(
@@ -561,7 +622,7 @@ class _InboxTab extends ConsumerWidget {
                   Container(
                     width: 52,
                     height: 52,
-                    decoration: BoxDecoration(color: AppColors.goldBg, borderRadius: BorderRadius.circular(AppRadius.md)),
+                    decoration: BoxDecoration(color: AppColors.soft, borderRadius: BorderRadius.circular(AppRadius.btn)),
                     child: Center(child: Text(r.itemEmoji ?? '★', style: const TextStyle(fontSize: 24))),
                   ),
                   const SizedBox(width: 12),
@@ -569,23 +630,47 @@ class _InboxTab extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(r.itemName, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: AppColors.text)),
+                        Text(r.itemName, style: AppText.headline),
                         const SizedBox(height: 3),
                         Text('已等待 ${_ago(r.createdAt)}', style: AppText.caption),
                         const SizedBox(height: 2),
                         Row(
                           children: [
-                            Text('${r.totalStars}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.goldDeep)),
-                            const Text(' ★ 已销毁 · 不限购', style: AppText.caption),
+                            Text(
+                              '${r.totalStars} ★ 已销毁 · 不限购',
+                              style: const TextStyle(
+                                fontFamily: AppFont.display,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.sunnyDeep,
+                              ),
+                            ),
                           ],
                         ),
                       ],
                     ),
                   ),
-                  ElevatedButton(
-                    onPressed: () => context.push('/items/fulfill/${r.id}'),
-                    style: ElevatedButton.styleFrom(minimumSize: const Size(68, 34), padding: EdgeInsets.zero),
-                    child: const Text('去兑现', style: TextStyle(fontSize: 13)),
+                  GestureDetector(
+                    onTap: () => context.push('/items/fulfill/${r.id}'),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 7),
+                      decoration: BoxDecoration(
+                        color: AppColors.primary,
+                        borderRadius: BorderRadius.circular(AppRadius.tag),
+                        border: Border.all(
+                            color: AppColors.ink, width: AppStroke.thin),
+                        boxShadow: AppShadow.tagList,
+                      ),
+                      child: const Text(
+                        '去兑现',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.surface,
+                        ),
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -593,8 +678,11 @@ class _InboxTab extends ConsumerWidget {
           },
         );
       },
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (e, _) => Center(child: Text('加载失败：$e', style: const TextStyle(color: Colors.redAccent))),
+      loading: () => const StateView.loading(),
+      error: (e, _) => StateView.error(
+        message: '没取到待兑现列表，点一下重试',
+        onAction: () => ref.invalidate(inboxRedemptionsProvider),
+      ),
     );
   }
 
@@ -617,17 +705,9 @@ class _RecordsTab extends ConsumerWidget {
     return mine.when(
       data: (list) {
         if (list.isEmpty) {
-          return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Text('★', style: TextStyle(fontSize: 48, color: AppColors.gold)),
-                const SizedBox(height: 16),
-                const Text('还没兑换过任何东西', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: AppColors.text)),
-                const SizedBox(height: 6),
-                const Text('挑一个喜欢的，用星星换给 TA。', style: AppText.caption),
-              ],
-            ),
+          return const StateView.empty(
+            title: '还没兑换过任何东西',
+            message: '挑一个喜欢的，用星星换给 TA。',
           );
         }
         return ListView.separated(
@@ -644,7 +724,7 @@ class _RecordsTab extends ConsumerWidget {
                   // 已兑现且有照片 → 显示缩略图；否则显示 emoji
                   if (!r.isPending && r.photoUrl != null)
                     ClipRRect(
-                      borderRadius: BorderRadius.circular(AppRadius.md),
+                      borderRadius: BorderRadius.circular(AppRadius.btn),
                       child: Image.network(
                         r.photoUrl!,
                         width: 40,
@@ -653,7 +733,7 @@ class _RecordsTab extends ConsumerWidget {
                         errorBuilder: (_, __, ___) => Container(
                           width: 40,
                           height: 40,
-                          decoration: BoxDecoration(color: AppColors.pinkSoft, borderRadius: BorderRadius.circular(AppRadius.md)),
+                          decoration: BoxDecoration(color: AppColors.soft, borderRadius: BorderRadius.circular(AppRadius.btn)),
                           child: Center(child: Text(r.itemEmoji ?? '★', style: const TextStyle(fontSize: 18))),
                         ),
                       ),
@@ -663,8 +743,8 @@ class _RecordsTab extends ConsumerWidget {
                       width: 40,
                       height: 40,
                       decoration: BoxDecoration(
-                        color: r.isPending ? AppColors.goldBg : AppColors.pinkSoft,
-                        borderRadius: BorderRadius.circular(AppRadius.md),
+                        color: r.isPending ? AppColors.soft : AppColors.soft,
+                        borderRadius: BorderRadius.circular(AppRadius.btn),
                       ),
                       child: Center(child: Text(r.itemEmoji ?? '★', style: const TextStyle(fontSize: 18))),
                     ),
@@ -673,7 +753,7 @@ class _RecordsTab extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(r.itemName, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.text)),
+                        Text(r.itemName, style: AppText.bodyBold),
                         const SizedBox(height: 2),
                         Text(
                           '${r.createdAt.month} 月 ${r.createdAt.day} 日 · ${r.isPending ? "待兑现" : "已兑现"}',
@@ -682,20 +762,21 @@ class _RecordsTab extends ConsumerWidget {
                       ],
                     ),
                   ),
-                  Text('-${r.totalStars}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.text)),
-                  const SizedBox(width: 2),
-                  const Text('★', style: const TextStyle(fontSize: 11, color: AppColors.gold)),
+                  Text(
+                    '−${r.totalStars} ★',
+                    style: const TextStyle(
+                      fontFamily: AppFont.display,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.ink,
+                    ),
+                  ),
                   const SizedBox(width: 6),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: r.isPending ? AppColors.tint : AppColors.greenBg,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      r.isPending ? '待兑现' : '已兑现',
-                      style: TextStyle(fontSize: 10, color: r.isPending ? AppColors.brand : AppColors.green),
-                    ),
+                  BrutalTag(
+                    label: r.isPending ? '待兑现' : '已兑现',
+                    tone: r.isPending
+                        ? BrutalTagTone.warn
+                        : BrutalTagTone.done,
                   ),
 
                 ],
@@ -704,8 +785,44 @@ class _RecordsTab extends ConsumerWidget {
           },
         );
       },
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (e, _) => Center(child: Text('加载失败：$e', style: const TextStyle(color: Colors.redAccent))),
+      loading: () => const StateView.loading(),
+      error: (e, _) => StateView.error(
+        message: '记录没取到，点一下重试',
+        onAction: () => ref.invalidate(myRedemptionsProvider),
+      ),
+    );
+  }
+}
+
+
+/// 卡片内的局部加载占位
+class _InlineLoading extends StatelessWidget {
+  const _InlineLoading();
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 60,
+          height: 10,
+          decoration: BoxDecoration(
+            color: AppColors.soft,
+            borderRadius: BorderRadius.circular(5),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Container(
+          width: 90,
+          height: 22,
+          decoration: BoxDecoration(
+            color: AppColors.soft,
+            borderRadius: BorderRadius.circular(6),
+          ),
+        ),
+      ],
     );
   }
 }

@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../core/nav.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/providers/providers.dart';
 import '../../widgets/app_card.dart';
+import '../../widgets/brutal_button.dart';
 import '../../widgets/gradient_scaffold.dart';
+import '../../widgets/nav_back.dart';
 
 /// 送星星 —— 星星只是从我的账户转到 TA 的账户，不发行、不销毁。
 /// 附带一张「小纸条」，会同时进「我的 → 小纸条」列表。
@@ -41,12 +45,13 @@ class _GiftPageState extends ConsumerState<GiftPage> {
   Future<void> _send(int balance) async {
     final amount = _currentAmount();
     if (amount <= 0) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('先填一个要送的数量')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('先填一个要送的数量')));
       return;
     }
     if (amount > balance) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('你现在只有 $balance 颗，送不了 $amount 颗')),
+        SnackBar(content: Text('你现在只有 ${balance} 颗，送不了 ${amount} 颗')),
       );
       return;
     }
@@ -61,9 +66,12 @@ class _GiftPageState extends ConsumerState<GiftPage> {
       ref.invalidate(giftsSentProvider);
       ref.invalidate(giftsReceivedProvider);
       if (!mounted) return;
-      context.pushReplacement('/me/gift/success?amount=$amount');
+      context.pushReplacement('/me/gift/success?amount=${amount}');
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('${e}')));
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -75,63 +83,46 @@ class _GiftPageState extends ConsumerState<GiftPage> {
     final session = ref.watch(sessionProvider).value;
     final balance = wallet.value?.balance ?? 0;
     final partnerName = session?.partner?.displayName ?? 'TA';
+    final after = balance - _currentAmount();
 
     return GradientScaffold(
       child: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-            child: Row(
-              children: [
-                IconButton(
-                  onPressed: () => popOrHome(context),
-                  icon: const Icon(Icons.arrow_back),
-                  style: IconButton.styleFrom(backgroundColor: AppColors.surface),
-                ),
-                const Expanded(
-                  child: Center(
-                    child: Text('送 TA 星星', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.text)),
-                  ),
-                ),
-                const SizedBox(width: 40),
-              ],
-            ),
-          ),
+          NavHeader(title: '送 TA 星星', onBack: () => popOrHome(context)),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
               children: [
                 Center(
                   child: Column(
                     children: [
-                      Container(
+                      SvgPicture.asset(
+                        'assets/stickers/sticker-star.svg',
                         width: 72,
-                        height: 72,
-                        decoration: const BoxDecoration(color: AppColors.goldBg, shape: BoxShape.circle),
-                        child: const Center(child: Text('★', style: TextStyle(fontSize: 34, color: AppColors.goldDeep))),
                       ),
                       const SizedBox(height: 12),
-                      Text('给 $partnerName 几颗星星', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AppColors.text)),
+                      Text('给 ${partnerName} 几颗星星',
+                          style: AppText.title, textAlign: TextAlign.center),
                       const SizedBox(height: 4),
-                      const Text('星星只是从你账上转给 TA，不会凭空多出来', style: AppText.caption),
+                      const Text('星星只是从你账上转给 TA，不会凭空多出来',
+                          style: AppText.caption, textAlign: TextAlign.center),
                     ],
                   ),
                 ),
                 const SizedBox(height: 22),
-
-                // 数量
                 Wrap(
                   spacing: 10,
                   runSpacing: 10,
                   children: [
                     for (final v in _presets)
-                      _chip(v, '$v 颗', !_customMode && _amount == v, () {
+                      _chip(v, '${v} 颗', !_customMode && _amount == v, () {
                         setState(() {
                           _customMode = false;
                           _amount = v;
                         });
                       }),
-                    _chip(-1, '自定义', _customMode, () => setState(() => _customMode = true)),
+                    _chip(-1, '自定义', _customMode,
+                        () => setState(() => _customMode = true)),
                   ],
                 ),
                 if (_customMode) ...[
@@ -141,73 +132,81 @@ class _GiftPageState extends ConsumerState<GiftPage> {
                     keyboardType: TextInputType.number,
                     inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                     onChanged: (_) => setState(() {}),
-                    decoration: const InputDecoration(hintText: '输入要送的颗数', suffixText: '颗'),
+                    decoration: const InputDecoration(
+                      hintText: '输入要送的颗数',
+                      suffixText: '颗',
+                    ),
                   ),
                 ],
                 const SizedBox(height: 18),
-
-                // 留言
                 const Text('附一张小纸条（选填）', style: AppText.caption),
                 const SizedBox(height: 6),
                 TextField(
                   controller: _note,
                   maxLines: 3,
                   maxLength: 100,
-                  decoration: const InputDecoration(hintText: '今天辛苦啦，买杯奶茶吧 ♥'),
+                  decoration:
+                      const InputDecoration(hintText: '今天辛苦啦，买杯奶茶吧 ♥'),
                 ),
                 const SizedBox(height: 8),
-
-                // 结算
                 AppCard(
-                  color: AppColors.goldBg,
+                  color: AppColors.soft,
                   child: Row(
                     children: [
                       const Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('送出后余额', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.text)),
+                            Text('送出后余额', style: AppText.labelBold),
                             Text('转给 TA 后不可撤回', style: AppText.caption),
                           ],
                         ),
                       ),
-                      Text('$balance', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.text3)),
+                      Text('${balance}',
+                          style: const TextStyle(
+                              fontFamily: AppFont.display,
+                              fontSize: 16,
+                              color: AppColors.text3)),
                       const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 4),
-                        child: Text('→', style: TextStyle(fontSize: 13, color: AppColors.text3)),
+                        padding: EdgeInsets.symmetric(horizontal: 6),
+                        child: Text('→',
+                            style: TextStyle(
+                                fontSize: 14, color: AppColors.text3)),
                       ),
                       Text(
-                        '${balance - _currentAmount()}',
+                        '${after}',
                         style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w900,
-                          color: balance - _currentAmount() >= 0 ? AppColors.goldDeep : Colors.redAccent,
+                          fontFamily: AppFont.display,
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
+                          color: after >= 0
+                              ? AppColors.primary
+                              : AppColors.coral,
                         ),
                       ),
-                      const SizedBox(width: 2),
-                      const Text('★', style: TextStyle(fontSize: 12, color: AppColors.gold)),
+                      const SizedBox(width: 3),
+                      SvgPicture.asset(
+                          'assets/stickers/sticker-star.svg', width: 12),
                     ],
                   ),
                 ),
                 const SizedBox(height: 18),
-
                 Row(
                   children: [
                     Expanded(
                       flex: 2,
-                      child: OutlinedButton(
+                      child: BrutalButton(
+                        label: '再想想',
+                        tone: BrutalButtonTone.secondary,
                         onPressed: _busy ? null : () => popOrHome(context),
-                        child: const Text('再想想'),
                       ),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
                       flex: 4,
-                      child: ElevatedButton(
+                      child: BrutalButton(
+                        label: _busy ? '送出中…' : '送 ${_currentAmount()} 颗星',
                         onPressed: _busy ? null : () => _send(balance),
-                        child: _busy
-                            ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                            : Text('送 ${_currentAmount()} 颗星'),
                       ),
                     ),
                   ],
@@ -228,15 +227,24 @@ class _GiftPageState extends ConsumerState<GiftPage> {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
         decoration: BoxDecoration(
-          color: active ? AppColors.pinkSoft : AppColors.surface,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: active ? AppColors.brand : AppColors.border),
+          color: active ? AppColors.primary : AppColors.surface,
+          borderRadius: BorderRadius.circular(AppRadius.btn),
+          border: Border.all(
+            color: AppColors.ink,
+            width: active ? AppStroke.base : AppStroke.thin,
+          ),
+          boxShadow: active ? AppShadow.tagList : null,
         ),
         child: Text(
           label,
-          style: TextStyle(fontSize: 14, color: active ? AppColors.brand : AppColors.text2, fontWeight: active ? FontWeight.w700 : FontWeight.w400),
+          style: TextStyle(
+            fontFamily: AppFont.display,
+            fontSize: 14,
+            fontWeight: active ? FontWeight.w700 : FontWeight.w400,
+            color: active ? AppColors.surface : AppColors.ink,
+          ),
         ),
       ),
     );

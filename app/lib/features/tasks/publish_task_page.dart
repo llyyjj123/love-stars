@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/nav.dart';
 import '../../core/theme/tokens.dart';
+import '../../widgets/app_icon.dart';
 import '../../data/providers/providers.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/gradient_scaffold.dart';
@@ -92,12 +94,19 @@ class _PublishTaskPageState extends ConsumerState<PublishTaskPage> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(width: 40, height: 4, decoration: BoxDecoration(color: AppColors.borderStrong, borderRadius: BorderRadius.circular(2))),
+            Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: AppColors.soft,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
             const SizedBox(height: 18),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Text('★', style: TextStyle(fontSize: 30, color: AppColors.gold)),
+                SvgPicture.asset('assets/stickers/sticker-star.svg', width: 36),
                 const SizedBox(width: 8),
                 const Text('星星不够啦', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: AppColors.text)),
               ],
@@ -107,14 +116,20 @@ class _PublishTaskPageState extends ConsumerState<PublishTaskPage> {
             const SizedBox(height: 18),
             Container(
               padding: const EdgeInsets.symmetric(vertical: 14),
-              decoration: BoxDecoration(color: AppColors.subtle, borderRadius: BorderRadius.circular(AppRadius.md)),
+              decoration: BoxDecoration(
+                color: AppColors.soft,
+                borderRadius: BorderRadius.circular(AppRadius.card),
+                border: Border.all(color: AppColors.ink, width: AppStroke.thin),
+              ),
               child: Row(
                 children: [
                   Expanded(child: _num('$balance', '我的星星')),
-                  Container(width: 1, height: 30, color: AppColors.border),
+                  Container(width: 1, height: 30, color: AppColors.text3),
                   Expanded(child: _num('$_reward', '这次要送')),
-                  Container(width: 1, height: 30, color: AppColors.border),
-                  Expanded(child: _num('${_reward - balance}', '还差', color: AppColors.brand)),
+                  Container(width: 1, height: 30, color: AppColors.text3),
+                  Expanded(
+                      child: _num('${_reward - balance}', '还差',
+                          color: AppColors.coral)),
                 ],
               ),
             ),
@@ -176,12 +191,12 @@ class _PublishTaskPageState extends ConsumerState<PublishTaskPage> {
               children: [
                 IconButton(
                   onPressed: () => popOrHome(context),
-                  icon: const Icon(Icons.arrow_back),
+                  icon: const AppIcon(AppIcons.arrowBack),
                   style: IconButton.styleFrom(backgroundColor: AppColors.surface),
                 ),
                 const Expanded(
                   child: Center(
-                    child: Text('发布任务', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.text)),
+                    child: Text('发布任务', style: AppText.navTitle),
                   ),
                 ),
                 const SizedBox(width: 40),
@@ -214,12 +229,27 @@ class _PublishTaskPageState extends ConsumerState<PublishTaskPage> {
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                           decoration: BoxDecoration(
-                            color: _title.text == p.$1 ? AppColors.pinkSoft : AppColors.surface,
-                            borderRadius: BorderRadius.circular(999),
-                            border: Border.all(color: _title.text == p.$1 ? AppColors.brand : AppColors.border),
+                            color: _title.text == p.$1
+                                ? AppColors.primary
+                                : AppColors.surface,
+                            borderRadius: BorderRadius.circular(AppRadius.full),
+                            border: Border.all(
+                              color: AppColors.ink,
+                              width: _title.text == p.$1
+                                  ? AppStroke.base
+                                  : AppStroke.thin,
+                            ),
                           ),
                           child: Text('${p.$1} +${p.$2}',
-                              style: TextStyle(fontSize: 13, color: _title.text == p.$1 ? AppColors.brand : AppColors.text2)),
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: _title.text == p.$1
+                                    ? FontWeight.w700
+                                    : FontWeight.w400,
+                                color: _title.text == p.$1
+                                    ? AppColors.surface
+                                    : AppColors.text2,
+                              )),
                         ),
                       ),
                   ],
@@ -240,38 +270,57 @@ class _PublishTaskPageState extends ConsumerState<PublishTaskPage> {
                           const Text('奖励星星', style: AppText.caption),
                           const Spacer(),
                           Text('我的余额 $balance 颗',
-                              style: TextStyle(fontSize: 11, color: _reward > balance ? AppColors.brand : AppColors.text3)),
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: _reward > balance
+                                    ? AppColors.coral
+                                    : AppColors.text3,
+                              )),
                         ],
                       ),
                       const SizedBox(height: 6),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(AppRadius.md),
+                          borderRadius: BorderRadius.circular(AppRadius.btn),
                           border: Border.all(
-                            color: _reward > balance ? AppColors.brand : AppColors.borderStrong,
+                            color: _reward > balance
+                                ? AppColors.coral
+                                : AppColors.ink,
                             width: _reward > balance ? 1.5 : 1,
                           ),
                         ),
                         child: Row(
                           children: [
-                            Text('$_reward', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: AppColors.goldDeep)),
+                            Text(
+                              '$_reward',
+                              style: const TextStyle(
+                                fontFamily: AppFont.display,
+                                fontSize: 22,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.sunnyDeep,
+                              ),
+                            ),
                             const SizedBox(width: 4),
-                            const Text('★', style: TextStyle(fontSize: 13, color: AppColors.gold)),
+                            SvgPicture.asset(
+                                'assets/stickers/sticker-star.svg',
+                                width: 14),
                             if (_reward > balance) ...[
                               const SizedBox(width: 8),
-                              Text('余额不足 ${_reward - balance} 颗', style: const TextStyle(fontSize: 11, color: AppColors.brand)),
+                              Text('余额不足 ${_reward - balance} 颗',
+                                  style: const TextStyle(
+                                      fontSize: 11, color: AppColors.coral)),
                             ],
                             const Spacer(),
                             IconButton(
                               onPressed: _reward > 1 ? () => setState(() => _reward--) : null,
-                              icon: const Icon(Icons.remove, size: 18),
+                              icon: const AppIcon(AppIcons.remove, size: 18),
                               style: IconButton.styleFrom(backgroundColor: AppColors.surface, minimumSize: const Size(30, 30)),
                             ),
                             const SizedBox(width: 6),
                             IconButton(
                               onPressed: () => setState(() => _reward++),
-                              icon: const Icon(Icons.add, size: 18),
+                              icon: const AppIcon(AppIcons.add, size: 18),
                               style: IconButton.styleFrom(backgroundColor: AppColors.surface, minimumSize: const Size(30, 30)),
                             ),
                           ],
@@ -299,10 +348,12 @@ class _PublishTaskPageState extends ConsumerState<PublishTaskPage> {
                               child: Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                                 decoration: BoxDecoration(
-                                  color: _timeLimitHours == h ? AppColors.brand : AppColors.subtle,
-                                  borderRadius: BorderRadius.circular(999),
+                                  color: _timeLimitHours == h
+                                      ? AppColors.primary
+                                      : AppColors.soft,
+                                  borderRadius: BorderRadius.circular(AppRadius.full),
                                   border: Border.all(
-                                    color: _timeLimitHours == h ? AppColors.brand : AppColors.border,
+                                    color: AppColors.ink,
                                   ),
                                 ),
                                 child: Text(
@@ -310,7 +361,9 @@ class _PublishTaskPageState extends ConsumerState<PublishTaskPage> {
                                   style: TextStyle(
                                     fontSize: 13,
                                     fontWeight: _timeLimitHours == h ? FontWeight.w700 : FontWeight.w400,
-                                    color: _timeLimitHours == h ? AppColors.onBrand : AppColors.text2,
+                                    color: _timeLimitHours == h
+                                        ? AppColors.surface
+                                        : AppColors.text2,
                                   ),
                                 ),
                               ),
@@ -342,11 +395,13 @@ class _PublishTaskPageState extends ConsumerState<PublishTaskPage> {
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: AppColors.subtle,
-                    borderRadius: BorderRadius.circular(AppRadius.lg),
+                    color: AppColors.soft,
+                    borderRadius: BorderRadius.circular(AppRadius.card),
                     border: Border(
                       left: BorderSide(
-                        color: _reward > balance ? AppColors.brand : AppColors.gold,
+                        color: _reward > balance
+                            ? AppColors.coral
+                            : AppColors.sunny,
                         width: 4,
                       ),
                     ),
@@ -357,13 +412,20 @@ class _PublishTaskPageState extends ConsumerState<PublishTaskPage> {
                         width: 34,
                         height: 34,
                         decoration: BoxDecoration(
-                          color: _reward > balance ? AppColors.pinkSoft : AppColors.goldBg,
+                          color: _reward > balance
+                              ? AppColors.soft
+                              : AppColors.sunny,
                           shape: BoxShape.circle,
                         ),
                         child: Center(
                           child: _reward > balance
-                              ? const Text('!', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: AppColors.brand))
-                              : const Icon(Icons.lock_outline, size: 15, color: AppColors.goldDeep),
+                              ? const Text('!',
+                                  style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w900,
+                                      color: AppColors.coral))
+                              : const AppIcon(AppIcons.lock,
+                                  size: 16, color: AppColors.ink),
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -381,7 +443,13 @@ class _PublishTaskPageState extends ConsumerState<PublishTaskPage> {
                       ),
                       Text(
                         '$balance → ${balance - _reward}',
-                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: _reward > balance ? AppColors.brand : AppColors.goldDeep),
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: _reward > balance
+                              ? AppColors.coral
+                              : AppColors.ink,
+                        ),
                       ),
                     ],
                   ),
@@ -395,7 +463,8 @@ class _PublishTaskPageState extends ConsumerState<PublishTaskPage> {
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
             decoration: const BoxDecoration(
               color: AppColors.surface,
-              border: Border(top: BorderSide(color: AppColors.border)),
+              border:
+                  Border(top: BorderSide(color: AppColors.ink, width: 2)),
             ),
             child: SafeArea(
               top: false,
