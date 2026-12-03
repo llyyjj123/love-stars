@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/mascot.dart';
 import '../../core/theme/tokens.dart';
 import '../../widgets/app_icon.dart';
 import '../../data/models/models.dart';
@@ -112,7 +113,8 @@ class TasksPage extends ConsumerWidget {
               child: Row(
                 children: [
                   SvgPicture.asset(
-                    'assets/illustrations/bear-star.svg',
+                    myMascotAsset(
+                        ref.watch(sessionProvider).value?.user?.username),
                     width: 44,
                   ),
                   const SizedBox(width: 10),
@@ -469,6 +471,10 @@ class TasksPage extends ConsumerWidget {
               SizedBox(
                 height: 320,
                 child: StateView.empty(
+                  illustration: myMascotAsset(
+                    ref.watch(sessionProvider).value?.user?.username,
+                    pose: 'rest',
+                  ),
                   title: '今天还没有小任务',
                   message: '先派一件小事给 TA，或者从模板挑一个。',
                   actionLabel: '发布第一件小事',

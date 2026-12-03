@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import '../../core/mascot.dart';
 import '../../core/nav.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/providers/providers.dart';
@@ -72,7 +73,10 @@ class _CheckinPageState extends ConsumerState<CheckinPage> {
                     Row(
                       children: [
                         SvgPicture.asset(
-                          'assets/illustrations/bear-cheer.svg',
+                          myMascotAsset(
+                            ref.watch(sessionProvider).value?.user?.username,
+                            pose: 'cheer',
+                          ),
                           width: 56,
                         ),
                         const SizedBox(width: 10),

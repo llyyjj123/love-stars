@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/mascot.dart';
 import '../../core/theme/tokens.dart';
 import '../../widgets/app_icon.dart';
 import '../../data/models/models.dart';
@@ -80,7 +81,8 @@ class _ItemsPageState extends ConsumerState<ItemsPage> with SingleTickerProvider
               child: Row(
                 children: [
                   SvgPicture.asset(
-                    'assets/illustrations/bear-star.svg',
+                    myMascotAsset(
+                        ref.watch(sessionProvider).value?.user?.username),
                     width: 44,
                   ),
                   const SizedBox(width: 10),

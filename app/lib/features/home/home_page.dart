@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/mascot.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/models/models.dart';
 import '../../data/providers/providers.dart';
@@ -51,6 +52,7 @@ class HomePage extends ConsumerWidget {
                 mine: '${w["mine"] ?? 0}',
                 partner: '${w["partner"] ?? 0}',
                 weekGain: '${w["weekGain"] ?? 0}',
+                mascot: myMascotAsset(session?.user?.username),
                 onLedger: () => context.push('/me/ledger'),
               ),
               loading: () => const SizedBox(
@@ -280,12 +282,14 @@ class _BalanceCard extends StatelessWidget {
   final String mine;
   final String partner;
   final String weekGain;
+  final String mascot;
   final VoidCallback onLedger;
 
   const _BalanceCard({
     required this.mine,
     required this.partner,
     required this.weekGain,
+    required this.mascot,
     required this.onLedger,
   });
 
@@ -297,10 +301,7 @@ class _BalanceCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              SvgPicture.asset(
-                'assets/illustrations/bear-star.svg',
-                width: 44,
-              ),
+              SvgPicture.asset(mascot, width: 44),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
