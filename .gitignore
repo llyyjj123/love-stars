@@ -105,3 +105,6 @@ app/_asset-check.html
 
 # ---------- Flutter golden 测试失败产物 ----------
 app/test/failures/
+
+# ---------- 归档目录（本地留存，不进版本库） ----------
+archive/
