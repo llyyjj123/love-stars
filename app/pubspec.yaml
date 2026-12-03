@@ -35,6 +35,9 @@ dependencies:
   # 读取真实版本号（关于页显示用）
   package_info_plus: ^8.1.1
 
+  # SVG 矢量素材渲染（吉祥物 / 贴纸 / 图标）
+  flutter_svg: ^2.0.17
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -49,6 +52,16 @@ dependency_overrides:
 flutter:
   uses-material-design: true
 
-  # 物品插画（源图 2048x2048，已压到 720x720 / 约 60KB 一张）
   assets:
-    - assets/items/
+    - assets/items/        # 物品照片（保留现有素材）
+    - assets/illustrations/  # 吉祥物 SVG
+    - assets/stickers/       # 贴纸 SVG
+    - assets/icons/          # 功能 / 导航图标 SVG
+
+  # 标题展示字体：得意黑 Smiley Sans（v2.0.1，SIL OFL 1.1，可免费商用、可嵌入、无需署名）。
+  # 上游仅发布 Oblique 单字重；标题/数字/按钮引用 family `SmileySans`，
+  # 需要更粗时由引擎合成加粗。otf 供 Figma / 桌面端安装使用，不进打包产物。
+  fonts:
+    - family: SmileySans
+      fonts:
+        - asset: assets/fonts/SmileySans-Oblique.ttf

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import '../../core/couple.dart';
 import '../../core/nav.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/providers/providers.dart';
@@ -10,11 +11,11 @@ import '../../widgets/gradient_scaffold.dart';
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
 
-  /// 在一起的天数：从 2023 年 6 月 18 日算起（与个人页一致）
-  static int _daysTogether() {
-    final start = DateTime(2023, 6, 18);
-    final now = DateTime.now();
-    return now.difference(DateTime(start.year, start.month, start.day)).inDays + 1;
+  /// 在一起的天数：与个人页共用 daysTogetherProvider，
+  /// 纪念日由服务端 `/me` 的 togetherSince 给出，客户端不写死日期。
+  String _daysTogetherLabel(WidgetRef ref) {
+    final days = ref.watch(daysTogetherProvider).value ?? 0;
+    return days > 0 ? '$days 天' : '还没设置';
   }
 
   @override
@@ -55,7 +56,7 @@ class SettingsPage extends ConsumerWidget {
                       const Divider(height: 20, color: AppColors.border),
                       _row('TA 的昵称', session?.partner?.displayName ?? 'TA'),
                       const Divider(height: 20, color: AppColors.border),
-                      _row('我们在一起', '${_daysTogether()} 天'),
+                      _row('我们在一起', _daysTogetherLabel(ref)),
                       const Divider(height: 20, color: AppColors.border),
                       _row('绑定状态', '已绑定'),
                     ],

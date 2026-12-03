@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/couple.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/providers/providers.dart';
 import '../../widgets/app_card.dart';
@@ -51,7 +52,7 @@ class ProfilePage extends ConsumerWidget {
                       ),
                     ),
                     const Spacer(),
-                    Text('在一起 ${_daysTogether()} 天', style: AppText.caption),
+                    Text(_daysTogetherLabel(ref), style: AppText.caption),
                   ],
                 ),
                 const SizedBox(height: 16),
@@ -132,11 +133,11 @@ class ProfilePage extends ConsumerWidget {
     );
   }
 
-  /// 在一起的天数：从 2023 年 6 月 18 日算起
-  int _daysTogether() {
-    final start = DateTime(2023, 6, 18);
-    final now = DateTime.now();
-    return now.difference(DateTime(start.year, start.month, start.day)).inDays + 1;
+  /// 在一起的天数：纪念日由服务端 `/me` 的 togetherSince 给出，
+  /// 客户端只做天数换算，不写死日期。
+  String _daysTogetherLabel(WidgetRef ref) {
+    final days = ref.watch(daysTogetherProvider).value ?? 0;
+    return days > 0 ? '在一起 $days 天' : '还没设置纪念日';
   }
 
   /// 本周获得的星星（服务端 /wallets 返回 weekGain）

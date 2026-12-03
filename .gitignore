@@ -98,3 +98,7 @@ love-release.jks
 *.ipa
 LoveStars-*.apk
 .build-tmp/
+
+# ---------- 临时产物（素材核对截图 / 报告） ----------
+app/_shots/
+app/_asset-check.html

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <rect x="6" y="6" width="180" height="180" rx="42" fill="#E8627B" stroke="#2E2622" stroke-width="6"/>
+  <path d="M96.0 50.0 L110.7 87.8 L151.2 90.1 L119.8 115.7 L130.1 154.9 L96.0 133.0 L61.9 154.9 L72.2 115.7 L40.8 90.1 L81.3 87.8 Z" fill="#F6C453" stroke="#2E2622" stroke-width="5"/>
+  <!-- 兔耳（后层） -->
+  <ellipse cx="118" cy="60" rx="9" ry="24" fill="#FFF6EE" stroke="#2E2622" stroke-width="5"/>
+  <ellipse cx="140" cy="60" rx="9" ry="24" fill="#FFF6EE" stroke="#2E2622" stroke-width="5"/>
+  <ellipse cx="118" cy="63" rx="3.4" ry="13" fill="#FDEEE9"/>
+  <ellipse cx="140" cy="63" rx="3.4" ry="13" fill="#FDEEE9"/>
+  <!-- 熊耳（后层） -->
+  <circle cx="42" cy="66" r="13" fill="#E9B48A" stroke="#2E2622" stroke-width="5"/>
+  <circle cx="66" cy="66" r="13" fill="#E9B48A" stroke="#2E2622" stroke-width="5"/>
+  <circle cx="42" cy="66" r="5" fill="#F6C453"/>
+  <circle cx="66" cy="66" r="5" fill="#F6C453"/>
+  <!-- 熊脸 -->
+  <circle cx="68" cy="112" r="30" fill="#E9B48A" stroke="#2E2622" stroke-width="5"/>
+  <circle cx="60" cy="108" r="3" fill="#2E2622"/>
+  <circle cx="76" cy="108" r="3" fill="#2E2622"/>
+  <ellipse cx="68" cy="116" rx="4" ry="3" fill="#2E2622"/>
+  <path d="M68 119 q-4 3 -7 1 M68 119 q4 3 7 1" stroke="#2E2622" stroke-width="1.8"/>
+  <ellipse cx="56" cy="116" rx="5" ry="3" fill="#F2A7B8" opacity=".75"/>
+  <!-- 兔脸 -->
+  <circle cx="124" cy="112" r="28" fill="#FFF6EE" stroke="#2E2622" stroke-width="5"/>
+  <circle cx="117" cy="108" r="2.8" fill="#2E2622"/>
+  <circle cx="131" cy="108" r="2.8" fill="#2E2622"/>
+  <ellipse cx="124" cy="116" rx="3.4" ry="2.8" fill="#E8627B"/>
+  <path d="M124 119 q-3 2.5 -6 1 M124 119 q3 2.5 6 1" stroke="#2E2622" stroke-width="1.6"/>
+  <ellipse cx="113" cy="116" rx="4.6" ry="2.8" fill="#F2A7B8" opacity=".75"/>
+  <!-- 星顶小爱心 -->
+  <path d="M96.0 78.4 C87.6 73.2 87.6 67.2 89.9 62.1 C92.4 62.1 94.0 62.1 96.0 64.2 C98.0 62.1 99.6 62.1 104.4 64.1 C104.4 67.2 104.4 73.2 96.0 78.4 Z" fill="#FFFFFF" stroke="#2E2622" stroke-width="4"/>
+  <!-- 闪光 -->
+  <path d="M48.0 41.0 L49.8 45.6 L54.7 45.8 L50.9 48.9 L52.1 53.7 L48.0 51.0 L43.9 53.7 L45.1 48.9 L41.3 45.8 L46.2 45.6 Z" fill="#FFFFFF"/>
+  <path d="M150.0 44.0 L151.5 47.9 L155.7 48.1 L152.5 50.8 L153.5 54.9 L150.0 52.6 L146.5 54.9 L147.5 50.8 L144.3 48.1 L148.5 47.9 Z" fill="#FFFFFF"/>
+</svg>

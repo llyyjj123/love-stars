@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <g>
+    <ellipse cx="26" cy="14" rx="5" ry="12" fill="#FFF6EE" stroke="#2E2622" stroke-width="2.5"/>
+    <ellipse cx="40" cy="14" rx="5" ry="12" fill="#FFF6EE" stroke="#2E2622" stroke-width="2.5"/>
+    <ellipse cx="26" cy="16" rx="2" ry="6" fill="#FDEEE9"/>
+    <ellipse cx="40" cy="16" rx="2" ry="6" fill="#FDEEE9"/>
+    <circle cx="33" cy="38" r="19" fill="#FFF6EE" stroke="#2E2622" stroke-width="2.5"/>
+    <!-- 抬眉 -->
+    <path d="M25 31 q3 -2 5.5 -1 M35.5 30 q3 -1 5.5 1" stroke="#2E2622" stroke-width="1.6"/>
+    <!-- 睁大眼 + 高光 -->
+    <circle cx="27" cy="37" r="2.7" fill="#2E2622"/>
+    <circle cx="39" cy="37" r="2.7" fill="#2E2622"/>
+    <circle cx="27.9" cy="36.1" r="0.9" fill="#FFFFFF"/>
+    <circle cx="39.9" cy="36.1" r="0.9" fill="#FFFFFF"/>
+    <ellipse cx="33" cy="43" rx="3" ry="2.4" fill="#E8627B"/>
+    <ellipse cx="33" cy="48.5" rx="2.1" ry="2.5" fill="#2E2622" opacity=".85"/>
+    <ellipse cx="24" cy="44" rx="4" ry="2.5" fill="#F2A7B8" opacity=".75"/>
+    <ellipse cx="42" cy="44" rx="4" ry="2.5" fill="#F2A7B8" opacity=".75"/>
+    <!-- 抬到胸前的小手 -->
+    <circle cx="27" cy="52" r="3.6" fill="#FFF6EE" stroke="#2E2622" stroke-width="1.8"/>
+    <circle cx="39" cy="52" r="3.6" fill="#FFF6EE" stroke="#2E2622" stroke-width="1.8"/>
+  </g>
+</svg>

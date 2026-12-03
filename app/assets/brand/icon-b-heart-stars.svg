@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <rect x="6" y="6" width="180" height="180" rx="42" fill="#FFF6EE" stroke="#2E2622" stroke-width="6"/>
+  <!-- 顶部露出的耳 -->
+  <circle cx="58" cy="56" r="12" fill="#E9B48A" stroke="#2E2622" stroke-width="5"/>
+  <ellipse cx="132" cy="52" rx="9" ry="22" fill="#FFF6EE" stroke="#2E2622" stroke-width="5"/>
+  <path d="M96.0 138.0 C68.0 120.5 68.0 100.5 75.7 83.8 C84.1 83.8 89.3 83.8 96.0 90.8 C102.7 83.8 107.9 83.8 124.0 90.4 C124.0 100.5 124.0 120.5 96.0 138.0 Z" fill="#E8627B" stroke="#2E2622" stroke-width="5"/>
+  <path d="M82.0 93.0 L86.4 103.9 L98.2 104.7 L89.1 112.3 L92.0 123.8 L82.0 117.5 L72.0 123.8 L74.9 112.3 L65.8 104.7 L77.6 103.9 Z" fill="#F6C453" stroke="#2E2622" stroke-width="3.5"/>
+  <path d="M110.0 93.0 L114.4 103.9 L126.2 104.7 L117.1 112.3 L120.0 123.8 L110.0 117.5 L100.0 123.8 L102.9 112.3 L93.8 104.7 L105.6 103.9 Z" fill="#F6C453" stroke="#2E2622" stroke-width="3.5"/>
+  <path d="M40.0 134.0 L41.5 137.9 L45.7 138.1 L42.5 140.8 L43.5 144.9 L40.0 142.6 L36.5 144.9 L37.5 140.8 L34.3 138.1 L38.5 137.9 Z" fill="#F6C453"/>
+  <path d="M152.0 132.0 L153.5 135.9 L157.7 136.1 L154.5 138.8 L155.5 142.9 L152.0 140.6 L148.5 142.9 L149.5 138.8 L146.3 136.1 L150.5 135.9 Z" fill="#F6C453"/>
+</svg>

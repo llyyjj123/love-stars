@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <rect x="6" y="6" width="180" height="180" rx="42" fill="#FDEEE9" stroke="#2E2622" stroke-width="6"/>
+  <path d="M34.0 34.0 L35.5 37.9 L39.7 38.1 L36.5 40.8 L37.5 44.9 L34.0 42.6 L30.5 44.9 L31.5 40.8 L28.3 38.1 L32.5 37.9 Z" fill="#F6C453"/>
+  <path d="M158.0 36.0 L159.5 39.9 L163.7 40.1 L160.5 42.8 L161.5 46.9 L158.0 44.6 L154.5 46.9 L155.5 42.8 L152.3 40.1 L156.5 39.9 Z" fill="#FFFFFF"/>
+  <g transform="translate(128,120) scale(.8)"><path d="M14 26a8 8 0 0 1-1.2-15.9A10.5 10.5 0 0 1 33 6.6 8.5 8.5 0 0 1 49 14.5 7 7 0 0 1 50 26z" fill="#FFFFFF" stroke="#2E2622" stroke-width="2.2"/></g>
+  <!-- 熊兔从爱心后探出 -->
+  <circle cx="56" cy="68" r="12" fill="#E9B48A" stroke="#2E2622" stroke-width="5"/>
+  <circle cx="90" cy="68" r="12" fill="#E9B48A" stroke="#2E2622" stroke-width="5"/>
+  <ellipse cx="112" cy="60" rx="8.5" ry="22" fill="#FFF6EE" stroke="#2E2622" stroke-width="5"/>
+  <ellipse cx="136" cy="60" rx="8.5" ry="22" fill="#FFF6EE" stroke="#2E2622" stroke-width="5"/>
+  <path d="M96.0 138.4 C61.6 116.9 61.6 92.4 71.1 71.8 C81.4 71.8 87.8 71.8 96.0 80.3 C104.2 71.8 110.6 71.8 130.4 79.9 C130.4 92.4 130.4 116.9 96.0 138.4 Z" fill="#E8627B" stroke="#2E2622" stroke-width="5"/>
+  <circle cx="74" cy="92" r="25" fill="#E9B48A" stroke="#2E2622" stroke-width="5"/>
+  <circle cx="119" cy="90" r="24" fill="#FFF6EE" stroke="#2E2622" stroke-width="5"/>
+  <path d="M66 89 q2.5 -3 5 0 M77 89 q2.5 -3 5 0" stroke="#2E2622" stroke-width="2.2"/>
+  <ellipse cx="74" cy="96" rx="3.8" ry="2.9" fill="#2E2622"/>
+  <path d="M74 99 q-4 3 -7 1 M74 99 q4 3 7 1" stroke="#2E2622" stroke-width="1.8"/>
+  <ellipse cx="63" cy="95" rx="4.6" ry="2.8" fill="#F2A7B8" opacity=".75"/>
+  <path d="M112 87 q2.5 -3 5 0 M122 87 q2.5 -3 5 0" stroke="#2E2622" stroke-width="2.2"/>
+  <ellipse cx="119" cy="95" rx="3.2" ry="2.6" fill="#E8627B"/>
+  <path d="M119 98 q-3 2.5 -6 1 M119 98 q3 2.5 6 1" stroke="#2E2622" stroke-width="1.6"/>
+  <ellipse cx="109" cy="95" rx="4.4" ry="2.6" fill="#F2A7B8" opacity=".75"/>
+  <!-- 爱心前相贴的小手 -->
+  <circle cx="90" cy="122" r="7" fill="#E9B48A" stroke="#2E2622" stroke-width="3"/>
+  <circle cx="103" cy="122" r="7" fill="#FFF6EE" stroke="#2E2622" stroke-width="3"/>
+  <path d="M40.0 134.0 L41.5 137.9 L45.7 138.1 L42.5 140.8 L43.5 144.9 L40.0 142.6 L36.5 144.9 L37.5 140.8 L34.3 138.1 L38.5 137.9 Z" fill="#F6C453"/>
+  <g transform="translate(146,140) scale(.8)">
+    <path d="M15 27v-9" stroke="#2E2622" stroke-width="2"/>
+    <path d="M15 18c0-4-3-6-7-6 0 4 3 6 7 6zM15 18c0-4 3-6 7-6 0 4-3 6-7 6z" fill="#7FBF9B" stroke="#2E2622" stroke-width="1.8"/>
+  </g>
+</svg>

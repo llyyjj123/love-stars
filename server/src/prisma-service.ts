@@ -276,11 +276,16 @@ export class PrismaService {
     title: string,
     reward: number,
     timeLimitHours: number | null = null,
+    description: string | null = null,
   ) {
     if (reward <= 0) throw new AppError('TASK_REWARD_INVALID');
     return this.prisma.$transaction(async (tx) => {
       const task = await tx.task.create({
-        data: { origin: 'custom', publisherId, assigneeId, title, reward, status: 'assigned', timeLimitHours },
+        data: {
+          origin: 'custom', publisherId, assigneeId, title, reward, status: 'assigned',
+          timeLimitHours,
+          description: description ? description.slice(0, 500) : null,
+        },
       });
       await transfer(tx, {
         fromAccountId: await this.accountId(publisherId),

@@ -113,13 +113,19 @@ class ApiClient {
     return list.map((e) => Task.fromJson(e as Map<String, dynamic>)).toList();
   }
 
-  Future<Task> publishTask({required String title, required int reward, int? timeLimitHours}) async {
+  Future<Task> publishTask({
+    required String title,
+    required int reward,
+    int? timeLimitHours,
+    String? description,
+  }) async {
     final j = await _unwrap<Map<String, dynamic>>(() => _dio.post(
           '/tasks',
           data: {
             'title': title,
             'reward': reward,
             if (timeLimitHours != null) 'timeLimitHours': timeLimitHours,
+            if (description != null && description.isNotEmpty) 'description': description,
           },
           options: Options(headers: {'idempotency-key': _newKey()}),
         ));

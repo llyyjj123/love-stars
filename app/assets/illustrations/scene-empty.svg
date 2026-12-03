@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 130" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <g id="bg">
+    <path d="M20 118h200" stroke="#2E2622" stroke-width="2" opacity=".25"/>
+    <ellipse cx="120" cy="118" rx="70" ry="12" fill="#FDEEE9" opacity=".5"/>
+  </g>
+  <g id="prop">
+    <!-- 空便签板 -->
+    <rect x="132" y="40" width="62" height="62" rx="12" fill="#FFFFFF" stroke="#2E2622" stroke-width="2.2"/>
+    <circle cx="163" cy="48" r="3" fill="#F6C453" stroke="#2E2622" stroke-width="1.4"/>
+    <path d="M144 62h38M144 74h30M144 86h34" stroke="#2E2622" stroke-width="1.6" opacity=".25"/>
+  </g>
+  <g id="char">
+    <!-- 倚靠便签板的小熊 -->
+    <circle cx="62" cy="58" r="6" fill="#E9B48A" stroke="#2E2622" stroke-width="2"/>
+    <circle cx="48" cy="52" r="4" fill="#E9B48A" stroke="#2E2622" stroke-width="1.8"/>
+    <circle cx="76" cy="52" r="4" fill="#E9B48A" stroke="#2E2622" stroke-width="1.8"/>
+    <circle cx="62" cy="74" r="17" fill="#E9B48A" stroke="#2E2622" stroke-width="2.2"/>
+    <path d="M55 72q2.5 2.5 5 0 M64 72q2.5 2.5 5 0" stroke="#2E2622" stroke-width="1.8"/>
+    <ellipse cx="62" cy="79" rx="3" ry="2.3" fill="#2E2622"/>
+    <ellipse cx="52" cy="78" rx="3.6" ry="2.2" fill="#F2A7B8" opacity=".6"/>
+    <ellipse cx="72" cy="78" rx="3.6" ry="2.2" fill="#F2A7B8" opacity=".6"/>
+  </g>
+</svg>

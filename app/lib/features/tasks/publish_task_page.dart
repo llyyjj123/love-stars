@@ -61,6 +61,7 @@ class _PublishTaskPageState extends ConsumerState<PublishTaskPage> {
             title: _title.text.trim(),
             reward: _reward,
             timeLimitHours: _timeLimitHours,
+            description: _note.text.trim().isEmpty ? null : _note.text.trim(),
           );
       ref.invalidate(tasksProvider);
       ref.invalidate(walletProvider);

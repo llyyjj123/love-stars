@@ -259,6 +259,8 @@ const server = createServer(async (req, res) => {
       return ok(res, {
         user: byId.get(me), partner: byId.get(partnerOf(me)),
         balance: await svc.balanceOf(me), partnerBalance: await svc.balanceOf(partnerOf(me)),
+        // 纪念日由服务端给出，客户端不写死日期（原来写死 2023-06-18，装了新版本也不会变）
+        togetherSince: process.env.COUPLE_SINCE ?? null,
       });
     }
     if (path === '/wallet' && method === 'GET') {
@@ -343,7 +345,10 @@ const server = createServer(async (req, res) => {
       const b = await readBody(req);
       const limitRaw = Number(b.timeLimitHours);
       const timeLimitHours = Number.isFinite(limitRaw) && limitRaw > 0 ? Math.min(limitRaw, 24 * 30) : null;
-      const t = await svc.publishTask(me, partnerOf(me), String(b.title ?? ''), Number(b.reward ?? 0), timeLimitHours);
+      const description = b.description ? String(b.description).trim().slice(0, 500) : null;
+      const t = await svc.publishTask(
+        me, partnerOf(me), String(b.title ?? ''), Number(b.reward ?? 0), timeLimitHours, description,
+      );
       if (key) idem.set(key, t);
       // 通知对方有新任务（不阻塞响应）
       notifier.fire(
