@@ -9,7 +9,6 @@ import '../../data/models/models.dart';
 import '../../data/providers/providers.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/app_icon.dart';
-import '../../widgets/brutal_button.dart';
 import '../../widgets/gradient_scaffold.dart';
 import '../../widgets/nav_back.dart';
 import '../../widgets/state_view.dart';
