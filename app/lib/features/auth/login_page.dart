@@ -127,7 +127,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       suffix: GestureDetector(
                         onTap: () => setState(() => _obscure = !_obscure),
                         child: AppIcon(
-                          _obscure ? AppIcons.lock : AppIcons.check,
+                          _obscure ? AppIcons.eye : AppIcons.eyeOff,
                           size: 18,
                           color: AppColors.text3,
                         ),

@@ -106,6 +106,9 @@ class AppIcons {
   static const starLine = 'ic-star-line';
   static const brokenImage = 'ic-broken-image';
   static const brokenImageOutlined = 'ic-broken-image';
+  // 密码框右侧的显示 / 隐藏切换：隐藏密码时显示眼睛（点按查看），显示密码时显示斜杠眼睛（点按隐藏）
+  static const eye = 'ic-eye';
+  static const eyeOff = 'ic-eye-off';
   static const lock = 'ic-lock';
   static const lockOutline = 'ic-lock';
   static const user = 'ic-user';
