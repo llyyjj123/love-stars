@@ -1,0 +1,23 @@
+# 统一换行符，避免跨平台 checkout 后脚本坏掉
+#
+# .cmd / .bat 必须是 CRLF：cmd.exe 遇到纯 LF 的批处理会把行尾并进命令，
+# 表现为 "xx 不是内部或外部命令"，而文件看起来完全正常（踩过一次）。
+# 这里在 checkout 时强制还原成 CRLF，不管仓库里存的是什么。
+* text=auto eol=lf
+
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+
+# 二进制资源不要做换行转换
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.ttf binary
+*.otf binary
+*.jks binary
+*.keystore binary
+*.apk binary
+*.ipa binary
