@@ -45,11 +45,11 @@ echo [..] Checking connected devices...
 %FLUTTER_BIN% devices | findstr /c:"mobile" /c:"android" /c:"ios" >nul
 if errorlevel 1 (
   echo.
-  echo [!] No mobile device detected.
+  echo [X] No mobile device detected.
   echo.
   echo     Checklist:
-  echo       1. USB cable connected (data cable, not charge-only)
-  echo       2. Phone: Developer options - USB debugging ON
+  echo       1. USB cable connected - data cable, not charge-only
+  echo       2. Phone: Developer options -^> USB debugging ON
   echo       3. Phone: tap "Allow" on the USB debugging prompt
   echo.
   echo     Run this to see all devices:

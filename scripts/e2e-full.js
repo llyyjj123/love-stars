@@ -116,7 +116,21 @@ async function main() {
   const balB0 = (await api('/wallet', { token: tb })).body.data.balance;
   const pub = await api('/tasks', { method: 'POST', token: ta, idem: 'e2e-pub-' + Date.now(), body: { title: 'E2E 洗碗', reward: 3, timeLimitHours: 2 } });
   const tid = pub.body?.data?.id;
-  if (tid) ok('任务已发布'); else { bad('发布失败', pub.body); }
+  if (!tid) {
+    // 余额不足时给一句能直接照做的提示，而不是后面抛一个看不懂的 TypeError
+    bad('发布失败', pub.body);
+    if (pub.body?.error?.code === 'STARS_INSUFFICIENT') {
+      console.log(c.yellow + '\n  A 余额不足，本脚本需要每人 20 星起步。先还原出厂状态再跑：' + c.reset);
+      console.log(c.yellow + '    cd server && npm run reset' + c.reset + '\n');
+    }
+    console.log('\n' + '='.repeat(50));
+    console.log(c.red + '  PASS: ' + pass + c.reset + '   ' + c.red + 'FAIL: ' + fail + c.reset);
+    console.log('='.repeat(50));
+    console.log(c.red + '\n中断：第 3 步无法继续，后续检查项未执行。\n' + c.reset);
+    process.exitCode = 1;
+    return;
+  }
+  ok('任务已发布');
   eq((await api('/wallet', { token: ta })).body.data.balance, balA0 - 3, '发布即托管 3 星');
   eq((await api('/wallet', { token: tb })).body.data.balance, balB0, '执行人余额不变');
 
