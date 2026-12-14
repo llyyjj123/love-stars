@@ -3,6 +3,7 @@ import { prisma } from './prisma';
 import { PrismaService } from './prisma-service';
 import { hashPassword } from './auth';
 import { SYSTEM_TASKS } from './system-tasks';
+import { ITEMS, itemRows } from './items';
 
 /**
  * 清空所有业务数据，只保留「开户礼」。
@@ -65,34 +66,21 @@ async function main() {
     passwordHash: hashPassword(u.password), displayName: u.displayName,
   })));
 
-  // 物品表也可能被测试清空过，这里补回来（和 main.ts 的 ITEMS 保持一致）。
-  const ITEMS = [
-    { id: 'hug', name: '一个拥抱', emoji: '🤗', priceStars: 4, sortKey: 1, coverUrl: 'hug.jpg',
-      description: '给彼此一个认真的拥抱，不敷衍、不赶时间，把今天的小疲惫先放下。' },
-    { id: 'kiss', name: '一个亲亲', emoji: '😘', priceStars: 6, sortKey: 2, coverUrl: 'kiss.jpg',
-      description: '送上一个温柔的亲亲，用简单的方式表达想念，具体方式以双方都自在为准。' },
-    { id: 'tea', name: '奶茶', emoji: '🧋', priceStars: 15, sortKey: 3, coverUrl: 'tea.jpg',
-      description: '由 TA 请你喝一杯奶茶，品牌、口味、甜度和温度由兑换人选择。' },
-    { id: 'walk', name: '一起散步', emoji: '🚶', priceStars: 20, sortKey: 4, coverUrl: 'walk.jpg',
-      description: '找一段双方都有空的时间，一起散步 30 分钟，不赶路线，好好聊天。' },
-    { id: 'burger', name: '汉堡', emoji: '🍔', priceStars: 24, sortKey: 5, coverUrl: 'burger.jpg',
-      description: '由 TA 请你吃一个汉堡，具体门店、口味和是否搭配小食由两人商量。' },
-    { id: 'massage', name: '捏捏肩 15 分钟', emoji: '💆', priceStars: 32, sortKey: 6, coverUrl: 'massage.jpg',
-      description: '由 TA 为你捏肩 15 分钟，力度以舒适为准，感到不适可以随时停止。' },
-    { id: 'movie', name: '陪我看指定电影', emoji: '🎬', priceStars: 35, sortKey: 7, coverUrl: 'movie.jpg',
-      description: '由兑换人指定一部电影，另一方陪同看完，观看时间和平台由两人商量。' },
-    { id: 'meal', name: '一顿漂亮饭', emoji: '🍽️', priceStars: 80, sortKey: 8, coverUrl: 'meal.jpg',
-      description: '安排一顿更有仪式感的饭，餐厅和预算提前商量，再留一张合影作纪念。' },
-    { id: 'day', name: '听 TA 安排一天', emoji: '📅', priceStars: 240, sortKey: 9, coverUrl: 'day.jpg',
-      description: '提前约定一天，由 TA 优先配合你的合理心愿；不涉及安全、隐私、大额消费或违背意愿的要求。' },
-  ];
-  for (const it of ITEMS) {
+  // 物品表也可能被测试清空过，这里补回来。
+  // 清单来自 src/items.ts，和 main.ts 启动时用的是同一份，不会各自漂移。
+  for (const row of itemRows()) {
     await prisma.item.upsert({
-      where: { id: it.id },
-      create: { ...it, status: 'listed' },
-      update: { ...it, status: 'listed' },
+      where: { id: row.id },
+      create: row,
+      update: { ...row, status: 'listed' },
     });
   }
+  // 不在清单里的旧物品下架，保留历史兑换记录的快照
+  const keep = ITEMS.map((i) => i.id);
+  await prisma.item.updateMany({
+    where: { id: { notIn: keep }, status: 'listed' },
+    data: { status: 'delisted' },
+  });
 
   const a = await svc.balanceOf('user-a');
   const b = await svc.balanceOf('user-b');

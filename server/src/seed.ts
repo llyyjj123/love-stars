@@ -2,9 +2,19 @@ import 'dotenv/config';
 import { prisma } from './prisma';
 import { PrismaService } from './prisma-service';
 import { hashPassword } from './auth';
+import { itemRows } from './items';
 
-// 账号密码不再写进源码（仓库是公开的），改从 server/.env 读取。
-// .env 已在 .gitignore 里，本地照常 node dist/src/seed.js 即可。
+/**
+ * 首次初始化（幂等）。
+ *
+ * 做三件事：
+ *   1. 建两个用户 + 三个账户，发开户礼（每人 20 星）
+ *   2. 把物品清单写进 Item 表（清单来自 src/items.ts）
+ *   3. 不造任何演示业务数据 —— 想要演示数据用 scripts/smoke.js，
+ *      想要回到出厂状态用 reset.js
+ *
+ * 账号密码不再写进源码（仓库是公开的），从 server/.env 读取。
+ */
 const USERS = [
   {
     id: 'user-a', slot: 1, displayName: '杰',
@@ -18,15 +28,6 @@ const USERS = [
   },
 ];
 
-const ITEMS = [
-  { id: 'hug', name: '一个拥抱', emoji: '🤗', priceStars: 4, sortKey: 1 },
-  { id: 'tea', name: '奶茶', emoji: '🧋', priceStars: 16, sortKey: 2 },
-  { id: 'burger', name: '汉堡', emoji: '🍔', priceStars: 24, sortKey: 3 },
-  { id: 'movie', name: '看一场电影', emoji: '🎬', priceStars: 60, sortKey: 4 },
-  { id: 'meal', name: '一顿饭', emoji: '🍜', priceStars: 80, sortKey: 5 },
-  { id: 'gift', name: '礼物', emoji: '🎁', priceStars: 120, sortKey: 6 },
-];
-
 async function main() {
   const svc = new PrismaService(prisma);
 
@@ -35,26 +36,18 @@ async function main() {
     passwordHash: hashPassword(u.password), displayName: u.displayName,
   })));
 
-  for (const it of ITEMS) {
+  for (const row of itemRows()) {
     await prisma.item.upsert({
-      where: { id: it.id },
-      create: { ...it, status: 'listed' },
-      update: { name: it.name, priceStars: it.priceStars, emoji: it.emoji, status: 'listed' },
+      where: { id: row.id },
+      create: row,
+      update: { ...row, status: 'listed' },
     });
   }
-
-  // 演示数据：A 发一个任务、B 兑换一杯奶茶
-  const t = await svc.publishTask('user-a', 'user-b', '倒垃圾', 3);
-  await svc.taskAction(t.id, 'user-b', 'accept');
-
-  const r = await svc.redeem('user-b', 'tea', 1, 'user-a', '想喝三分糖');
 
   const rec = await svc.reconcile();
   console.log('seed done');
   console.log('  A balance:', await svc.balanceOf('user-a'));
   console.log('  B balance:', await svc.balanceOf('user-b'));
-  console.log('  task:', t.id, t.status);
-  console.log('  redemption:', r.id, r.itemName, r.totalStars);
   console.log('  reconcile:', JSON.stringify(rec));
   await prisma.$disconnect();
 }

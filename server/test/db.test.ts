@@ -54,11 +54,17 @@ async function seed() {
 before(async () => { guardReset(); await seed(); });
 after(async () => { await clean(); await prisma.$disconnect(); });
 
-test('数据库连接正常，12 张表已建', async () => {
+test('数据库连接正常，15 张业务表已建', async () => {
   const rows = await prisma.$queryRaw<{ tablename: string }[]>`
     SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY 1`;
   const names = rows.map((r) => r.tablename);
-  for (const t of ['Account', 'LedgerOp', 'LedgerEntry', 'CheckIn', 'Task', 'Item', 'Redemption', 'Nudge', 'Outbox', 'User', 'Gift']) {
+  // 与 prisma/schema.prisma 的 model 一一对应；_prisma_migrations 是迁移元数据，不算业务表
+  const expected = [
+    'User', 'Account', 'LedgerOp', 'LedgerEntry', 'AuditLog',
+    'CheckIn', 'CheckinStreak', 'Task', 'TaskDraw', 'Gift',
+    'Item', 'Redemption', 'Nudge', 'Outbox', 'AppConfig',
+  ];
+  for (const t of expected) {
     assert.ok(names.includes(t), 'missing table ' + t);
   }
 });

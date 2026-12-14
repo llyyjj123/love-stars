@@ -7,13 +7,15 @@
     "build": "tsc -p tsconfig.json",
     "start": "node dist/src/main.js",
     "dev": "tsc -w -p tsconfig.json",
-    "test": "node --test dist/test/ledger.test.js dist/test/api.test.js dist/test/realtime.test.js dist/test/media.test.js",
+    "test": "node --test dist/test/ledger.test.js dist/test/api.test.js dist/test/realtime.test.js dist/test/media.test.js dist/test/draw.test.js",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:push": "prisma db push",
-    "test:unit": "node --test dist/test/ledger.test.js dist/test/api.test.js dist/test/realtime.test.js dist/test/media.test.js",
-    "test:db": "set ALLOW_DB_TEST_RESET=1 && node --test --test-concurrency=1 dist/test/db.test.js dist/test/outbox.test.js",
-    "test:all": "npm run test && npm run test:db"
+    "test:unit": "node --test dist/test/ledger.test.js dist/test/api.test.js dist/test/realtime.test.js dist/test/media.test.js dist/test/draw.test.js",
+    "test:db": "set \"ALLOW_DB_TEST_RESET=1\" && node --test --test-concurrency=1 dist/test/db.test.js dist/test/outbox.test.js",
+    "test:all": "npm run test && npm run test:db",
+    "reset": "node dist/src/reset.js",
+    "seed": "node dist/src/seed.js"
   },
   "devDependencies": {
     "@prisma/client": "^7.10.1",
