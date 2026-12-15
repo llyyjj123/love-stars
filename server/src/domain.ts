@@ -99,6 +99,8 @@ export interface Task {
   reward: number;
   status: TaskStatus;
   submittedAt?: Date;
+  submitPhotoUrl?: string;
+  submitNote?: string;
   confirmedBy?: string;
   createdAt: Date;
 }
@@ -155,13 +157,15 @@ export class TaskService {
     return t;
   }
 
-  /** 提交 */
-  submit(taskId: string, operatorId: string, now = new Date()): Task {
+  /** 提交；可附照片和文案 */
+  submit(taskId: string, operatorId: string, now = new Date(), extra?: { photoUrl?: string; note?: string }): Task {
     const t = this.get(taskId);
     if (t.status !== 'accepted') throw new AppError('TASK_ILLEGAL_TRANSITION');
     if (t.assigneeId !== operatorId) throw new AppError('TASK_NOT_ALLOWED');
     t.status = 'submitted';
     t.submittedAt = now;
+    t.submitPhotoUrl = extra?.photoUrl;
+    t.submitNote = extra?.note;
     return t;
   }
 

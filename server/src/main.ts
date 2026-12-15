@@ -15,7 +15,7 @@ import { ITEMS, itemRows } from './items';
 /** CORS —— Flutter Web 调试时浏览器会做预检，必须放行 */
 function cors(res: ServerResponse) {
   res.setHeader('access-control-allow-origin', '*');
-  res.setHeader('access-control-allow-methods', 'GET,POST,PATCH,DELETE,OPTIONS');
+  res.setHeader('access-control-allow-methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
   res.setHeader('access-control-allow-headers', 'content-type,authorization,idempotency-key');
   res.setHeader('access-control-expose-headers', 'x-access-token');
   res.setHeader('access-control-max-age', '86400');
@@ -38,7 +38,7 @@ const STATUS: Record<string, number> = {
   ITEM_NOT_FOUND: 404, ITEM_NOT_LISTED: 409, ITEM_PRICE_INVALID: 409,
   REDEMPTION_NOT_FOUND: 404, REDEMPTION_NOT_ALLOWED: 403, REDEMPTION_QTY_INVALID: 400,
   REDEMPTION_PHOTO_REQUIRED: 400, REDEMPTION_ALREADY_FULFILLED: 409, REDEMPTION_NOTE_TOO_LONG: 400,
-  NUDGE_TOO_FREQUENT: 429, AMOUNT_INVALID: 400, ACCOUNT_NOT_FOUND: 500, NOT_FOUND: 404,
+  NUDGE_TOO_FREQUENT: 429, AMOUNT_INVALID: 400, ACCOUNT_NOT_FOUND: 500, NOT_FOUND: 404, DATE_INVALID: 400,
   UPLOAD_EMPTY: 400, UPLOAD_TOO_LARGE: 413, UPLOAD_BAD_TYPE: 415, UPLOAD_BAD_REQUEST: 400,
 };
 
@@ -228,9 +228,28 @@ const server = createServer(async (req, res) => {
       return ok(res, {
         user: byId.get(me), partner: byId.get(partnerOf(me)),
         balance: await svc.balanceOf(me), partnerBalance: await svc.balanceOf(partnerOf(me)),
-        // 纪念日由服务端给出，客户端不写死日期（原来写死 2023-06-18，装了新版本也不会变）
-        togetherSince: process.env.COUPLE_SINCE ?? null,
+        // 纪念日由服务端给出：设置页写入 AppConfig，没有时回退 .env 的 COUPLE_SINCE
+        togetherSince: await svc.togetherSince(),
       });
+    }
+    if (path === '/me/together-since' && method === 'PUT') {
+      const b = await readBody(req);
+      const date = String(b.date ?? '').trim();
+      // 严格 YYYY-MM-DD 且必须是真实存在的日期，不能晚于今天（UTC+8）
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+        throw Object.assign(new Error('date must be YYYY-MM-DD'), { code: 'DATE_INVALID' });
+      }
+      const [y, m, d] = date.split('-').map(Number);
+      const parsed = new Date(Date.UTC(y, m - 1, d));
+      if (parsed.getUTCFullYear() !== y || parsed.getUTCMonth() !== m - 1 || parsed.getUTCDate() !== d) {
+        throw Object.assign(new Error('date is not a real day'), { code: 'DATE_INVALID' });
+      }
+      const today = new Date(Date.now() + 8 * 3600_000).toISOString().slice(0, 10);
+      if (date > today) {
+        throw Object.assign(new Error('date cannot be in the future'), { code: 'DATE_INVALID' });
+      }
+      await svc.setTogetherSince(date);
+      return ok(res, { togetherSince: date });
     }
     if (path === '/wallet' && method === 'GET') {
       const esc = await prisma.account.findFirst({ where: { kind: 'escrow' } });
@@ -241,7 +260,21 @@ const server = createServer(async (req, res) => {
         mine: await svc.balanceOf(me),
         partner: await svc.balanceOf(partnerOf(me)),
         weekGain: await svc.weekGain(me),
+        // TA 作为兑现方、还没兑现的笔数（兑换弹层提示「TA 的负担」用）
+        partnerPending: await prisma.redemption.count({
+          where: { fulfillBy: partnerOf(me), status: 'pending' },
+        }),
       });
+    }
+
+    if (path === '/weekly-summary' && method === 'GET') {
+      return ok(res, await svc.weekSummary(me));
+    }
+
+    if (path === '/memories' && method === 'GET') {
+      const requested = Number(url.searchParams.get('limit') ?? 100);
+      const limit = Number.isInteger(requested) ? Math.min(200, Math.max(1, requested)) : 100;
+      return ok(res, await svc.memories(limit));
     }
 
     // 账本：服务端返回用户真实分录，客户端不推断、不计算余额。

@@ -14,6 +14,7 @@ import '../../features/items/items_page.dart';
 import '../../features/items/redeem_success_page.dart';
 import '../../features/items/redemption_detail_page.dart';
 import '../../features/profile/ledger_page.dart';
+import '../../features/profile/memories_page.dart';
 import '../../features/profile/profile_page.dart';
 import '../../features/profile/settings_page.dart';
 import '../../features/shell.dart';
@@ -99,6 +100,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, state) => RedemptionDetailPage(redemptionId: state.pathParameters['id']!),
       ),
       GoRoute(path: '/me/ledger', builder: (_, __) => const LedgerPage()),
+      GoRoute(path: '/me/memories', builder: (_, __) => const MemoriesPage()),
       GoRoute(path: '/me/gift', builder: (_, __) => const GiftPage()),
       GoRoute(
         path: '/me/gift/success',

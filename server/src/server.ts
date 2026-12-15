@@ -24,6 +24,7 @@ const CODE_TO_STATUS: Record<string, number> = {
   AUTH_LOCKED: 423,
   AUTH_TOKEN_EXPIRED: 401,
   AUTH_REQUIRED: 401,
+  DATE_INVALID: 400,
   STARS_INSUFFICIENT: 409,
   CHECKIN_ALREADY_DONE: 409,
   TASK_NOT_FOUND: 404,
@@ -83,6 +84,8 @@ export function buildServer(opts: ServerOptions) {
   const tokens = new TokenService(opts.jwtSecret, TOKEN_TTL_MS);
   const guard = new LoginGuard();
   const idem = new IdempotencyStore();
+  // 纪念日：AppConfig 的等价物（内存版）。'' 表示未设置，回退到 COUPLE_SINCE
+  let togetherSince: string | null = process.env.COUPLE_SINCE ?? null;
 
   const passwords = new Map<string, string>();
   const byId = new Map<string, { id: string; username: string; displayName: string }>();
@@ -108,6 +111,38 @@ export function buildServer(opts: ServerOptions) {
       res.setHeader('x-access-token', tokens.issue(v.userId));
     }
     return { id: v.userId };
+  }
+
+  // 本周小结（内存版）：口径与 Prisma 版一致
+  function weekSummaryOf(userId: string, now = new Date()) {
+    const tz = 8 * 3600_000;
+    const local = new Date(now.getTime() + tz);
+    const dow = (local.getUTCDay() + 6) % 7;
+    const mondayLocal = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate() - dow);
+    const from = new Date(mondayLocal - tz);
+    const to = new Date(from.getTime() + 7 * 24 * 3600_000);
+    const weekStart = dateKeyOf(from);
+    const acc = store.userAccount(userId);
+    let earned = 0;
+    let spent = 0;
+    for (const e of store.entries) {
+      if (e.accountId !== acc.id) continue;
+      const at = e.createdAt ?? from;
+      if (at < from || at >= to) continue;
+      const op = store.ops.find((o) => o.id === e.opId);
+      if (op?.bizType === 'opening') continue;
+      if (e.delta > 0) earned += e.delta; else spent += -e.delta;
+    }
+    // 内存版 TaskService 没存 confirmedAt（Prisma 版有）：测试用 submittedAt 近似本周完成。
+    const done = [...tasks.tasks.values()].filter(
+      (t) => t.assigneeId === userId && t.status === 'confirmed'
+        && t.submittedAt && t.submittedAt >= from && t.submittedAt < to,
+    ).length;
+    const reds = [...redemptions.redemptions.values()].filter(
+      (r) => r.redeemerId === userId && r.createdAt >= from && r.createdAt < to,
+    ).length;
+    const pendingInbox = redemptions.pendingFor(userId).length;
+    return { weekStart, earned, spent, tasksDone: done, redemptions: reds, pendingInbox };
   }
 
   const server = createServer(async (req, res) => {
@@ -149,7 +184,25 @@ export function buildServer(opts: ServerOptions) {
           partner: byId.get(partnerOf(me.id)),
           balance: store.userAccount(me.id).balance,
           partnerBalance: store.userAccount(partnerOf(me.id)).balance,
+          togetherSince,
         });
+      }
+
+      if (path === '/me/together-since' && method === 'PUT') {
+        const b = await readBody(req);
+        const date = String(b.date ?? '').trim();
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+          throw new AppError('DATE_INVALID', 'date must be YYYY-MM-DD');
+        }
+        const [y, m, d] = date.split('-').map(Number);
+        const parsed = new Date(Date.UTC(y, m - 1, d));
+        if (parsed.getUTCFullYear() !== y || parsed.getUTCMonth() !== m - 1 || parsed.getUTCDate() !== d) {
+          throw new AppError('DATE_INVALID', 'date is not a real day');
+        }
+        const today = new Date(Date.now() + 8 * 3600_000).toISOString().slice(0, 10);
+        if (date > today) throw new AppError('DATE_INVALID', 'date cannot be in the future');
+        togetherSince = date;
+        return ok(res, { togetherSince: date });
       }
 
       if (path === '/wallet' && method === 'GET') {
@@ -163,7 +216,38 @@ export function buildServer(opts: ServerOptions) {
         return ok(res, {
           mine: store.userAccount(me.id).balance,
           partner: store.userAccount(partnerOf(me.id)).balance,
+          partnerPending: redemptions.pendingFor(partnerOf(me.id)).length,
         });
+      }
+
+      if (path === '/weekly-summary' && method === 'GET') {
+        return ok(res, weekSummaryOf(me.id));
+      }
+
+      if (path === '/memories' && method === 'GET') {
+        const requested = Number(url.searchParams.get('limit') ?? 100);
+        const limit = Number.isInteger(requested) ? Math.min(200, Math.max(1, requested)) : 100;
+        const list = [
+          ...[...redemptions.redemptions.values()]
+            .filter((r) => r.status === 'fulfilled' && r.photoUrl)
+            .map((r) => ({
+              kind: 'redemption' as const, id: r.id, photoUrl: r.photoUrl as string,
+              title: r.itemName, note: r.fulfillNote ?? null,
+              at: r.fulfilledAt ?? r.createdAt,
+              by: r.fulfillBy,
+              byName: byId.get(r.fulfillBy)?.displayName ?? '',
+            })),
+          ...[...tasks.tasks.values()]
+            .filter((t) => t.submitPhotoUrl)
+            .map((t) => ({
+              kind: 'task' as const, id: t.id, photoUrl: t.submitPhotoUrl as string,
+              title: t.title, note: t.submitNote ?? null,
+              at: t.submittedAt ?? t.createdAt,
+              by: t.assigneeId,
+              byName: byId.get(t.assigneeId)?.displayName ?? '',
+            })),
+        ].sort((a, b) => b.at.getTime() - a.at.getTime()).slice(0, limit);
+        return ok(res, list);
       }
 
       // ---------- 签到 ----------
@@ -203,7 +287,13 @@ export function buildServer(opts: ServerOptions) {
         let t;
         if (action === 'accept') t = tasks.accept(id, me.id);
         else if (action === 'decline') t = tasks.decline(id, me.id);
-        else if (action === 'submit') t = tasks.submit(id, me.id);
+        else if (action === 'submit') {
+          const body = await readBody(req);
+          t = tasks.submit(id, me.id, new Date(), {
+            photoUrl: body.photoUrl ? String(body.photoUrl) : undefined,
+            note: body.note ? String(body.note) : undefined,
+          });
+        }
         else if (action === 'confirm') t = tasks.confirm(id, me.id);
         else t = tasks.cancel(id, me.id);
         return ok(res, t);

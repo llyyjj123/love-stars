@@ -34,6 +34,7 @@ class _CheckinPageState extends ConsumerState<CheckinPage> {
       ref.invalidate(checkInStateProvider);
       ref.invalidate(walletProvider);
       ref.invalidate(bothWalletsProvider);
+      ref.invalidate(weeklySummaryProvider);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('签到成功，+${r['gained']} 颗星')),

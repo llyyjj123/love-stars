@@ -57,6 +57,17 @@ export class PrismaService {
     return a?.balance ?? 0;
   }
 
+  /** 本周区间：周一 00:00（UTC+8）起 7 天 */
+  weekRange(now = new Date()): { from: Date; to: Date; weekStart: string } {
+    const tz = 8 * 3600_000;
+    const local = new Date(now.getTime() + tz);
+    const dow = (local.getUTCDay() + 6) % 7;          // 周一=0
+    const mondayLocal = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate() - dow);
+    const from = new Date(mondayLocal - tz);
+    const to = new Date(from.getTime() + 7 * 24 * 3600_000);
+    return { from, to, weekStart: dateKeyOf(from) };
+  }
+
   /**
    * 本周获得的星星（周一 00:00 起，按服务端时区 UTC+8）。
    * 只统计正分录，不含开户礼——开户礼不是"本周赚的"。
@@ -64,12 +75,7 @@ export class PrismaService {
   async weekGain(userId: string, now = new Date()): Promise<number> {
     const account = await this.prisma.account.findFirst({ where: { kind: 'user', ownerId: userId } });
     if (!account) return 0;
-    // 本周一 00:00（本地时区）
-    const tz = 8 * 3600_000;
-    const local = new Date(now.getTime() + tz);
-    const dow = (local.getUTCDay() + 6) % 7;          // 周一=0
-    const mondayLocal = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate() - dow);
-    const from = new Date(mondayLocal - tz);
+    const { from } = this.weekRange(now);
 
     const rows = await this.prisma.ledgerEntry.findMany({
       where: {
@@ -81,6 +87,102 @@ export class PrismaService {
       select: { delta: true },
     });
     return rows.reduce((a, r) => a + r.delta, 0);
+  }
+
+  /**
+   * 本周小结（只读聚合，只给本周数字）。
+   * 赚星 = 本周正分录（不含开户礼）；花星 = 本周负分录绝对值；
+   * tasksDone = 本周确认完成且执行人是我的任务数；
+   * redemptions = 本周我发起的兑换数；pendingInbox = 现在等我兑现的笔数。
+   */
+  async weekSummary(userId: string, now = new Date()) {
+    const { from, to, weekStart } = this.weekRange(now);
+    const account = await this.prisma.account.findFirst({ where: { kind: 'user', ownerId: userId } });
+
+    let earned = 0;
+    let spent = 0;
+    if (account) {
+      const rows = await this.prisma.ledgerEntry.findMany({
+        where: { accountId: account.id, createdAt: { gte: from, lt: to } },
+        select: { delta: true, op: { select: { bizType: true } } },
+      });
+      for (const r of rows) {
+        if (r.op.bizType === 'opening') continue;
+        if (r.delta > 0) earned += r.delta;
+        else spent += -r.delta;
+      }
+    }
+
+    const [tasksDone, redemptions, pendingInbox] = await Promise.all([
+      this.prisma.task.count({
+        where: { assigneeId: userId, status: 'confirmed', confirmedAt: { gte: from, lt: to } },
+      }),
+      this.prisma.redemption.count({
+        where: { redeemerId: userId, createdAt: { gte: from, lt: to } },
+      }),
+      this.prisma.redemption.count({ where: { fulfillBy: userId, status: 'pending' } }),
+    ]);
+
+    return { weekStart, earned, spent, tasksDone, redemptions, pendingInbox };
+  }
+
+  /** 纪念日：优先 AppConfig（id=1 的 payload.togetherSince），否则回退环境变量 */
+  async togetherSince(): Promise<string | null> {
+    const cfg = await this.prisma.appConfig.findUnique({ where: { id: 1 } });
+    const payload = cfg?.payload;
+    const value = payload && typeof payload === 'object' && !Array.isArray(payload)
+      ? (payload as Record<string, unknown>).togetherSince
+      : undefined;
+    if (typeof value === 'string' && value) return value;
+    return process.env.COUPLE_SINCE ?? null;
+  }
+
+  /** 写纪念日：合并进 AppConfig.payload，不覆盖未来其他配置 */
+  async setTogetherSince(date: string): Promise<void> {
+    const cfg = await this.prisma.appConfig.findUnique({ where: { id: 1 } });
+    const payload = cfg?.payload;
+    const base = payload && typeof payload === 'object' && !Array.isArray(payload)
+      ? { ...(payload as Record<string, unknown>) }
+      : {};
+    const next = { ...base, togetherSince: date };
+    await this.prisma.appConfig.upsert({
+      where: { id: 1 },
+      create: { id: 1, payload: next },
+      update: { payload: next },
+    });
+  }
+
+  /** 回忆相册：兑现照片 + 任务提交照片，按时间倒序 */
+  async memories(limit = 100) {
+    const take = Math.min(200, Math.max(1, limit));
+    const [rds, tks] = await Promise.all([
+      this.prisma.redemption.findMany({
+        where: { photoUrl: { not: null }, status: 'fulfilled' },
+        orderBy: { fulfilledAt: 'desc' },
+        take,
+        include: { fulfiller: { select: { displayName: true } } },
+      }),
+      this.prisma.task.findMany({
+        where: { submitPhotoUrl: { not: null } },
+        orderBy: { submittedAt: 'desc' },
+        take,
+        include: { assignee: { select: { displayName: true } } },
+      }),
+    ]);
+    const list = [
+      ...rds.map((r) => ({
+        kind: 'redemption', id: r.id, photoUrl: r.photoUrl as string,
+        title: r.itemName, note: r.fulfillNote ?? null,
+        at: r.fulfilledAt ?? r.createdAt, by: r.fulfillBy, byName: r.fulfiller.displayName,
+      })),
+      ...tks.map((t) => ({
+        kind: 'task', id: t.id, photoUrl: t.submitPhotoUrl as string,
+        title: t.title, note: t.submitNote ?? null,
+        at: t.submittedAt ?? t.createdAt, by: t.assigneeId, byName: t.assignee.displayName,
+      })),
+    ];
+    list.sort((a, b) => b.at.getTime() - a.at.getTime());
+    return list.slice(0, take);
   }
 
   /** 初始化：两个用户 + 三个账户 + 开户礼 */

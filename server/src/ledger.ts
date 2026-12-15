@@ -44,6 +44,8 @@ export interface LedgerEntry {
   accountId: string;
   delta: number;
   balanceAfter: number;
+  /** 分录时间（与 op.createdAt 一致），周统计用 */
+  createdAt?: Date;
 }
 
 /** 业务错误，带错误码，与文档 §6.3 对齐 */
@@ -193,8 +195,8 @@ export class Ledger {
 
     this.store.recordOp(op);
     this.store.entries.push(
-      { opId: op.id, accountId: from.id, delta: -p.amount, balanceAfter: fromNext },
-      { opId: op.id, accountId: to.id, delta: p.amount, balanceAfter: toNext },
+      { opId: op.id, accountId: from.id, delta: -p.amount, balanceAfter: fromNext, createdAt: op.createdAt },
+      { opId: op.id, accountId: to.id, delta: p.amount, balanceAfter: toNext, createdAt: op.createdAt },
     );
 
     return op;

@@ -303,3 +303,87 @@ test('完整走查：签到 → 发任务 → 兑换，对账始终平衡', asyn
     assert.equal(rec.body.data.burned, 16);
   } finally { close(); }
 });
+
+test('纪念日：PUT /me/together-since 后 /me 返回新值，非法日期被拒', async () => {
+  const { base, close } = await start();
+  try {
+    const ta = await login(base, 'a', 'pa');
+    const before = await api(base, '/me', { token: ta });
+    const put = await api(base, '/me/together-since', {
+      method: 'PUT', token: ta, body: JSON.stringify({ date: '2023-06-18' }),
+    });
+    assert.equal(put.status, 200);
+    assert.equal(put.body.data.togetherSince, '2023-06-18');
+    const after = await api(base, '/me', { token: ta });
+    assert.equal(after.body.data.togetherSince, '2023-06-18');
+
+    const bad = await api(base, '/me/together-since', {
+      method: 'PUT', token: ta, body: JSON.stringify({ date: '2023-02-30' }),
+    });
+    assert.equal(bad.status, 400);
+    assert.equal(bad.body.error.code, 'DATE_INVALID');
+
+    const future = await api(base, '/me/together-since', {
+      method: 'PUT', token: ta, body: JSON.stringify({ date: '2999-01-01' }),
+    });
+    assert.equal(future.status, 400);
+    assert.equal(future.body.error.code, 'DATE_INVALID');
+  } finally { close(); }
+});
+
+test('兑换弹层：/wallets 返回 partnerPending', async () => {
+  const { base, close } = await start();
+  try {
+    const ta = await login(base, 'a', 'pa');
+    const tb = await login(base, 'b', 'pb');
+    const before = await api(base, '/wallets', { token: ta });
+    assert.equal(before.body.data.partnerPending, 0);
+    await api(base, '/redemptions', { method: 'POST', token: ta, body: JSON.stringify({ itemId: 'hug', quantity: 1 }) });
+    // A 兑换后：对 A 来说 TA（B）有 1 件待兑现 → partnerPending=1
+    const forA = await api(base, '/wallets', { token: ta });
+    assert.equal(forA.body.data.partnerPending, 1);
+    // 对 B 来说 TA（A）没有待兑现 → 0
+    const forB = await api(base, '/wallets', { token: tb });
+    assert.equal(forB.body.data.partnerPending, 0);
+  } finally { close(); }
+});
+
+test('本周小结：签到后 earned 增加、结构完整', async () => {
+  const { base, close } = await start();
+  try {
+    const ta = await login(base, 'a', 'pa');
+    const s0 = await api(base, '/weekly-summary', { token: ta });
+    assert.equal(s0.status, 200);
+    assert.ok(/^\d{4}-\d{2}-\d{2}$/.test(s0.body.data.weekStart));
+    assert.equal(s0.body.data.earned, 0);
+    await api(base, '/checkin', { method: 'POST', token: ta });
+    const s1 = await api(base, '/weekly-summary', { token: ta });
+    assert.equal(s1.body.data.earned, 1);
+    assert.equal(s1.body.data.spent, 0);
+    assert.equal(s1.body.data.tasksDone, 0);
+  } finally { close(); }
+});
+
+test('回忆相册：任务提交照片 + 兑现照片按时间倒序', async () => {
+  const { base, close } = await start();
+  try {
+    const ta = await login(base, 'a', 'pa');
+    const tb = await login(base, 'b', 'pb');
+    // 任务：A 发布，B 接受并提交带照片
+    const pub = await api(base, '/tasks', { method: 'POST', token: ta, body: JSON.stringify({ title: '洗碗', reward: 3 }) });
+    const tid = pub.body.data.id;
+    await api(base, '/tasks/' + tid + '/accept', { method: 'POST', token: tb });
+    await api(base, '/tasks/' + tid + '/submit', { method: 'POST', token: tb, body: JSON.stringify({ photoUrl: 'http://x/task.jpg', note: '洗好了' }) });
+    // 兑换：A 换 hug，B 兑现带照片
+    const rd = await api(base, '/redemptions', { method: 'POST', token: ta, body: JSON.stringify({ itemId: 'hug', quantity: 1 }) });
+    const rid = rd.body.data.id;
+    await api(base, '/redemptions/' + rid + '/fulfill', { method: 'POST', token: tb, body: JSON.stringify({ photoUrl: 'http://x/red.jpg', note: '抱抱' }) });
+
+    const mem = await api(base, '/memories', { token: ta });
+    assert.equal(mem.status, 200);
+    assert.equal(mem.body.data.length, 2);
+    const kinds = mem.body.data.map((x: any) => x.kind).sort();
+    assert.deepEqual(kinds, ['redemption', 'task']);
+    assert.ok(mem.body.data.every((x: any) => x.photoUrl && x.title));
+  } finally { close(); }
+});

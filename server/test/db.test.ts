@@ -651,3 +651,87 @@ test('抽卡历史影响下一次抽取：刚抽过的不会立刻再抽到', as
   }
 });
 
+
+// ---------- 扩展功能：纪念日 / 本周小结 / 回忆相册 ----------
+
+test('纪念日：写 AppConfig 后 togetherSince 优先读库，环境变量只作回退', async () => {
+  await prisma.appConfig.deleteMany();
+  process.env.COUPLE_SINCE = '2020-01-01';
+  assert.equal(await svc.togetherSince(), '2020-01-01', '库里没有时回退环境变量');
+
+  await svc.setTogetherSince('2023-06-18');
+  assert.equal(await svc.togetherSince(), '2023-06-18', '库里有值时优先用库');
+
+  // 再写一次不覆盖 payload 里的其他键
+  await prisma.appConfig.update({
+    where: { id: 1 },
+    data: { payload: { togetherSince: '2023-06-18', futureKey: 'keep-me' } },
+  });
+  await svc.setTogetherSince('2024-02-02');
+  const cfg = await prisma.appConfig.findUnique({ where: { id: 1 } });
+  const payload = cfg?.payload as any;
+  assert.equal(payload.togetherSince, '2024-02-02');
+  assert.equal(payload.futureKey, 'keep-me', '不应覆盖其他配置');
+
+  await prisma.appConfig.deleteMany();
+  delete process.env.COUPLE_SINCE;
+});
+
+test('本周小结：签到计入 earned，兑换计入 spent 与 redemptions', async () => {
+  await seed();
+  const s0 = await svc.weekSummary('user-a');
+  assert.ok(/^\d{4}-\d{2}-\d{2}$/.test(s0.weekStart));
+  assert.equal(s0.earned, 0, '开户礼不算本周赚的');
+  assert.equal(s0.spent, 0);
+
+  await svc.checkIn('user-a');
+  const s1 = await svc.weekSummary('user-a');
+  assert.equal(s1.earned, 1);
+  assert.equal(s1.redemptions, 0);
+
+  await svc.redeem('user-a', 'hug', 1, 'user-b');
+  const s2 = await svc.weekSummary('user-a');
+  assert.equal(s2.spent, 4, '兑换销毁计入花星');
+  assert.equal(s2.redemptions, 1);
+  assert.equal(s2.tasksDone, 0);
+
+  // 兑现方的 pendingInbox 是「等我兑现」
+  const forB = await svc.weekSummary('user-b');
+  assert.equal(forB.pendingInbox, 1);
+  assert.equal(forB.redemptions, 0, 'B 没兑换');
+});
+
+test('本周小结：确认完成的任务计入 tasksDone', async () => {
+  await seed();
+  const pub = await svc.publishTask('user-a', 'user-b', '洗碗', 3);
+  await svc.taskAction(pub.id, 'user-b', 'accept');
+  await svc.taskAction(pub.id, 'user-b', 'submit');
+  await svc.taskAction(pub.id, 'user-a', 'confirm');
+  const s = await svc.weekSummary('user-b');
+  assert.equal(s.tasksDone, 1, '执行人视角的任务完成数');
+});
+
+test('回忆相册：兑现照片与任务提交照片合并，按时间倒序', async () => {
+  await seed();
+  const rd = await svc.redeem('user-a', 'hug', 1, 'user-b');
+  await svc.fulfill(rd.id, 'user-b', 'http://127.0.0.1:3000/media/aaaaaaaaaaaaaaaa.jpg', '抱抱');
+
+  const pub = await svc.publishTask('user-a', 'user-b', '洗碗', 3);
+  await svc.taskAction(pub.id, 'user-b', 'accept');
+  await svc.taskAction(pub.id, 'user-b', 'submit', {
+    photoUrl: 'http://127.0.0.1:3000/media/bbbbbbbbbbbbbbbb.jpg',
+    note: '洗好了',
+  });
+
+  const mem = await svc.memories();
+  assert.equal(mem.length, 2);
+  const kinds = mem.map((m) => m.kind).sort();
+  assert.deepEqual(kinds, ['redemption', 'task']);
+  for (const m of mem) {
+    assert.ok(m.photoUrl.startsWith('http'), '必须有照片');
+    assert.ok(m.title, '必须有标题');
+    assert.ok(m.byName, '必须有上传者昵称');
+  }
+  // 倒序：task 后提交，应排在前面
+  assert.ok(mem[0].at.getTime() >= mem[1].at.getTime());
+});

@@ -219,3 +219,38 @@ class Redemption {
 
   bool get isPending => status == 'pending';
 }
+
+/// 回忆相册的一条：兑现照片或任务提交照片
+class Memorial {
+  final String kind; // redemption | task
+  final String id;
+  final String photoUrl;
+  final String title;
+  final String? note;
+  final DateTime at;
+  final String by;
+  final String byName;
+
+  const Memorial({
+    required this.kind,
+    required this.id,
+    required this.photoUrl,
+    required this.title,
+    this.note,
+    required this.at,
+    required this.by,
+    required this.byName,
+  });
+
+  factory Memorial.fromJson(Map<String, dynamic> j) => Memorial(
+        kind: j['kind'] as String,
+        id: j['id'] as String,
+        photoUrl: j['photoUrl'] as String,
+        title: j['title'] as String? ?? '',
+        note: j['note'] as String?,
+        at: DateTime.parse(j['at'] as String),
+        by: j['by'] as String? ?? '',
+        byName: j['byName'] as String? ?? '',
+      );
+}
+

@@ -25,6 +25,8 @@ class ProfilePage extends ConsumerWidget {
           ref.invalidate(bothWalletsProvider);
           ref.invalidate(myRedemptionsProvider);
           ref.invalidate(daysTogetherProvider);
+          ref.invalidate(togetherSinceProvider);
+          ref.invalidate(weeklySummaryProvider);
           await ref.read(bothWalletsProvider.future);
         },
         child: ListView(
@@ -74,6 +76,25 @@ class ProfilePage extends ConsumerWidget {
                     Text(_daysTogetherLabel(ref), style: AppText.caption),
                   ],
                 ),
+                if (_milestone(ref) != null) ...[
+                  const SizedBox(height: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: AppColors.sunny,
+                      borderRadius: BorderRadius.circular(AppRadius.tag),
+                      border: Border.all(color: AppColors.ink, width: AppStroke.thin),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const AppIcon(AppIcons.sparkle, size: 12, color: AppColors.ink),
+                        const SizedBox(width: 4),
+                        Text(_milestone(ref)!, style: AppText.labelBold),
+                      ],
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 16),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -116,6 +137,10 @@ class ProfilePage extends ConsumerWidget {
           ),
           const SizedBox(height: 12),
 
+          // 本周小结（只显示本周数字）
+          const _WeeklyCard(),
+          const SizedBox(height: 14),
+
           // 送星星 / 账本
           BrutalButton(
             label: '送 TA 星星',
@@ -142,6 +167,8 @@ class ProfilePage extends ConsumerWidget {
                 _menuItem(context, AppIcons.checklist, '我的任务', '我发布的和我在做的', '/me/tasks'),
                 const Divider(height: 1, color: AppColors.soft),
                 _menuItem(context, AppIcons.gift, '我的兑换', '用星星换的小确幸', '/items'),
+                const Divider(height: 1, color: AppColors.soft),
+                _menuItem(context, AppIcons.photoLibrary, '回忆相册', '兑现照片和任务里的合照', '/me/memories'),
               ],
             ),
           ),
@@ -172,6 +199,12 @@ class ProfilePage extends ConsumerWidget {
   String _daysTogetherLabel(WidgetRef ref) {
     final days = ref.watch(daysTogetherProvider).value ?? 0;
     return days > 0 ? '在一起 $days 天' : '还没设置纪念日';
+  }
+
+  /// 里程碑文案：100/200/365/520/1000 天与每个周年；不是特别的日子返回 null
+  String? _milestone(WidgetRef ref) {
+    final days = ref.watch(daysTogetherProvider).value ?? 0;
+    return milestoneText(days);
   }
 
   /// 本周获得的星星（服务端 /wallets 返回 weekGain）
@@ -280,6 +313,107 @@ class ProfilePage extends ConsumerWidget {
 }
 
 
+
+/// 本周小结：赚星 / 花星 / 完成任务 / 兑换次数 + 等我兑现
+class _WeeklyCard extends ConsumerWidget {
+  const _WeeklyCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final summary = ref.watch(weeklySummaryProvider);
+
+    return AppCard(
+      child: summary.when(
+        data: (s) {
+          final earned = (s['earned'] as num?)?.toInt() ?? 0;
+          final spent = (s['spent'] as num?)?.toInt() ?? 0;
+          final tasksDone = (s['tasksDone'] as num?)?.toInt() ?? 0;
+          final redemptions = (s['redemptions'] as num?)?.toInt() ?? 0;
+          final pendingInbox = (s['pendingInbox'] as num?)?.toInt() ?? 0;
+          final weekStart = s['weekStart'] as String? ?? '';
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Text('本周小结', style: AppText.title),
+                  const Spacer(),
+                  if (weekStart.isNotEmpty)
+                    Text('从 $weekStart 起', style: AppText.caption),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(child: _weeklyStat('赚了', '+$earned', AppColors.sunnyDeep)),
+                  Expanded(child: _weeklyStat('花了', '$spent', AppColors.primary)),
+                  Expanded(child: _weeklyStat('完成任务', '$tasksDone', AppColors.ink)),
+                  Expanded(child: _weeklyStat('兑换', '$redemptions', AppColors.ink)),
+                ],
+              ),
+              if (pendingInbox > 0) ...[
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    const AppIcon(AppIcons.infoOutline, size: 13, color: AppColors.primary),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text('现在还有 $pendingInbox 件等你兑现',
+                          style: AppText.caption),
+                    ),
+                  ],
+                ),
+              ],
+            ],
+          );
+        },
+        loading: () => const SizedBox(
+          height: 92,
+          child: Center(
+            child: SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+          ),
+        ),
+        error: (e, _) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('本周小结', style: AppText.title),
+            const SizedBox(height: 8),
+            GestureDetector(
+              onTap: () => ref.invalidate(weeklySummaryProvider),
+              child: const Text('本周小结没取到，点此重试',
+                  style: TextStyle(fontSize: 12, color: AppColors.coral)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _weeklyStat(String label, String value, Color color) {
+    return Column(
+      children: [
+        Text(label, style: AppText.caption),
+        const SizedBox(height: 3),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            value,
+            style: TextStyle(
+              fontFamily: AppFont.display,
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+              color: color,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
 
 /// 统计区加载占位
 class _StatLoading extends StatelessWidget {
