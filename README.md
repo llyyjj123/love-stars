@@ -58,7 +58,7 @@
 
 | 模块 | 说明 |
 | --- | --- |
-| 物品 | 9 个预设物品（4 ★ – 240 ★），插画打包进 App，不走网络 |
+| 物品 | 19 个预设物品（4 ★ – 250 ★），插画打包进 App，不走网络 |
 | 快照 | `Redemption` 存物品名与单价的快照，改价改名不影响历史 |
 | 兑现 | 对方上传照片（必填）+ 留言，兑换方可见 |
 | 催一催 | 24 小时限一次 |
@@ -160,7 +160,7 @@ love/
 │   │   ├── features/           按功能分页面（auth/home/tasks/items/gifts/checkin/profile）
 │   │   └── widgets/            通用组件（卡片、按钮、标签、状态视图）
 │   ├── assets/
-│   │   ├── items/              9 张物品插画（720×720 JPEG，打包进 App）
+│   │   ├── items/              19 张物品插画（720×720 JPEG，打包进 App）
 │   │   ├── illustrations/      吉祥物 SVG（熊 / 兔）
 │   │   ├── stickers/ icons/    SVG 素材
 │   │   └── fonts/              得意黑 Smiley Sans
@@ -252,7 +252,7 @@ cp .env.example .env        # 填 DATABASE_URL / JWT_SECRET / 两个账号
 npx prisma generate         # 生成 Prisma Client
 npx prisma migrate deploy   # 建表
 npx tsc -p tsconfig.json    # 编译到 dist/
-node dist/src/seed.js       # 建两个用户 + 发开户礼 + 写入 9 个物品
+node dist/src/seed.js       # 建两个用户 + 发开户礼 + 写入 19 个物品
 ```
 
 ### 2. 服务端（日常）
