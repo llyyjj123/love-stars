@@ -605,6 +605,7 @@ class _RedeemableTab extends ConsumerWidget {
                                   ref.invalidate(walletProvider);
                                   ref.invalidate(bothWalletsProvider);
                                   ref.invalidate(myRedemptionsProvider);
+                                  ref.invalidate(pagedRedemptionsProvider);
                                   ref.invalidate(inboxRedemptionsProvider);
                                   ref.invalidate(weeklySummaryProvider);
                                   if (context.mounted) context.push('/items/success');
@@ -739,10 +740,11 @@ class _FulfilledTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final fulfilled = ref.watch(fulfilledRedemptionsProvider);
+    final fulfilled = ref.watch(pagedRedemptionsProvider('fulfilled'));
 
     return fulfilled.when(
-      data: (list) {
+      data: (page) {
+        final list = page.items;
         if (list.isEmpty) {
           return const StateView.empty(
             title: '还没有已兑现的记录',
@@ -751,14 +753,21 @@ class _FulfilledTab extends ConsumerWidget {
         }
         return RefreshIndicator(
           onRefresh: () async {
-            ref.invalidate(fulfilledRedemptionsProvider);
-            await ref.read(fulfilledRedemptionsProvider.future);
+            ref.invalidate(pagedRedemptionsProvider('fulfilled'));
+            await ref.read(pagedRedemptionsProvider('fulfilled').future);
           },
           child: ListView.separated(
+            physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-            itemCount: list.length,
+            itemCount: list.length + (page.hasMore ? 1 : 0),
             separatorBuilder: (_, __) => const SizedBox(height: 8),
             itemBuilder: (context, i) {
+              if (i == list.length) {
+                return _LoadMoreRow(
+                  onTap: () =>
+                      ref.read(pagedRedemptionsProvider('fulfilled').notifier).loadMore(),
+                );
+              }
               final r = list[i];
               return AppCard(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -834,7 +843,7 @@ class _FulfilledTab extends ConsumerWidget {
       loading: () => const StateView.loading(),
       error: (e, _) => StateView.error(
         message: '已兑现记录没取到，点一下重试',
-        onAction: () => ref.invalidate(fulfilledRedemptionsProvider),
+        onAction: () => ref.invalidate(pagedRedemptionsProvider('fulfilled')),
       ),
     );
   }
@@ -846,21 +855,34 @@ class _RecordsTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final mine = ref.watch(myRedemptionsProvider);
+    final mine = ref.watch(pagedRedemptionsProvider('mine'));
 
     return mine.when(
-      data: (list) {
+      data: (page) {
+        final list = page.items;
         if (list.isEmpty) {
           return const StateView.empty(
             title: '还没兑换过任何东西',
             message: '挑一个喜欢的，用星星换给 TA。',
           );
         }
-        return ListView.separated(
+        return RefreshIndicator(
+          onRefresh: () async {
+            ref.invalidate(pagedRedemptionsProvider('mine'));
+            await ref.read(pagedRedemptionsProvider('mine').future);
+          },
+          child: ListView.separated(
+          physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-          itemCount: list.length,
+          itemCount: list.length + (page.hasMore ? 1 : 0),
           separatorBuilder: (_, __) => const SizedBox(height: 8),
           itemBuilder: (context, i) {
+            if (i == list.length) {
+              return _LoadMoreRow(
+                onTap: () =>
+                    ref.read(pagedRedemptionsProvider('mine').notifier).loadMore(),
+              );
+            }
             final r = list[i];
             return AppCard(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -929,12 +951,35 @@ class _RecordsTab extends ConsumerWidget {
               ),
             );
           },
+        ),
         );
       },
       loading: () => const StateView.loading(),
       error: (e, _) => StateView.error(
         message: '记录没取到，点一下重试',
-        onAction: () => ref.invalidate(myRedemptionsProvider),
+        onAction: () => ref.invalidate(pagedRedemptionsProvider('mine')),
+      ),
+    );
+  }
+}
+
+/// 列表底部的「加载更多」行
+class _LoadMoreRow extends StatelessWidget {
+  final VoidCallback onTap;
+  const _LoadMoreRow({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: const Padding(
+        padding: EdgeInsets.symmetric(vertical: 12),
+        child: Center(
+          child: Text(
+            '加载更多',
+            style: TextStyle(fontSize: 13, color: AppColors.primaryDeep, fontWeight: FontWeight.w600),
+          ),
+        ),
       ),
     );
   }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/network/realtime_service.dart';
 import '../core/theme/tokens.dart';
 import '../data/providers/providers.dart';
 import '../widgets/app_icon.dart';
@@ -31,31 +32,58 @@ class AppShell extends ConsumerWidget {
     final pendingTasks = ref.watch(pendingConfirmProvider).value?.length ?? 0;
     final pendingRedemptions =
         ref.watch(inboxRedemptionsProvider).value?.length ?? 0;
+    final realtime = ref.watch(realtimeProvider);
 
     return Scaffold(
       body: child,
-      bottomNavigationBar: Container(
-        decoration: const BoxDecoration(
-          color: AppColors.surface,
-          border: Border(top: BorderSide(color: AppColors.ink, width: 2)),
-        ),
-        child: SafeArea(
-          top: false,
-          child: SizedBox(
-            height: 64,
-            child: Row(
-              children: [
-                _tab(context, 0, '首页', AppIcons.homeOutlined, AppIcons.home, 0),
-                _tab(context, 1, '任务', AppIcons.checkCircleOutline,
-                    AppIcons.checkCircle, pendingTasks),
-                _tab(context, 2, '物品', AppIcons.giftOutlined, AppIcons.gift,
-                    pendingRedemptions),
-                _tab(context, 3, '我的', AppIcons.personOutlined,
-                    AppIcons.person, 0),
-              ],
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // 实时连接断开时，底部 Tab 栏上方显示一条细横幅；恢复（收到 hello）后自动消失
+          ValueListenableBuilder<bool>(
+            valueListenable: realtime.connected,
+            builder: (_, connected, __) {
+              if (connected) return const SizedBox.shrink();
+              return Container(
+                width: double.infinity,
+                color: AppColors.sunny,
+                padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 12),
+                child: const Text(
+                  '实时连接断开，正在重连…',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.ink,
+                  ),
+                ),
+              );
+            },
+          ),
+          Container(
+            decoration: const BoxDecoration(
+              color: AppColors.surface,
+              border: Border(top: BorderSide(color: AppColors.ink, width: 2)),
+            ),
+            child: SafeArea(
+              top: false,
+              child: SizedBox(
+                height: 64,
+                child: Row(
+                  children: [
+                    _tab(context, 0, '首页', AppIcons.homeOutlined, AppIcons.home, 0),
+                    _tab(context, 1, '任务', AppIcons.checkCircleOutline,
+                        AppIcons.checkCircle, pendingTasks),
+                    _tab(context, 2, '物品', AppIcons.giftOutlined, AppIcons.gift,
+                        pendingRedemptions),
+                    _tab(context, 3, '我的', AppIcons.personOutlined,
+                        AppIcons.person, 0),
+                  ],
+                ),
+              ),
             ),
           ),
-        ),
+        ],
       ),
     );
   }

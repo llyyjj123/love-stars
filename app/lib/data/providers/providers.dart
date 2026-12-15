@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/network/api_client.dart';
 import '../../core/storage/token_store.dart';
 import '../models/models.dart';
+import '../models/paged_result.dart';
 
 /// 后端地址
 ///
@@ -63,11 +64,13 @@ class SessionNotifier extends StateNotifier<AsyncValue<Session>> {
     ref.invalidate(bothWalletsProvider);
     ref.invalidate(checkInStateProvider);
     ref.invalidate(tasksProvider);
+    ref.invalidate(doneTasksProvider);
     ref.invalidate(pendingConfirmProvider);
     ref.invalidate(itemsProvider);
     ref.invalidate(myRedemptionsProvider);
     ref.invalidate(inboxRedemptionsProvider);
     ref.invalidate(fulfilledRedemptionsProvider);
+    ref.invalidate(pagedRedemptionsProvider);
     ref.invalidate(redemptionByIdProvider);
     ref.invalidate(weeklySummaryProvider);
     ref.invalidate(memoriesProvider);
@@ -190,6 +193,45 @@ final tasksProvider = FutureProvider.family<List<Task>, String>((ref, scope) asy
   return ref.watch(apiClientProvider).tasks(scope: scope);
 });
 
+/// 分页列表的通用异步 Notifier：首屏取第一页，loadMore 追加下一页。
+abstract class PagedListNotifier<T> extends AsyncNotifier<PagedResult<T>> {
+  bool _loadingMore = false;
+
+  Future<PagedResult<T>> fetch({String? cursor});
+
+  @override
+  Future<PagedResult<T>> build() => fetch();
+
+  Future<void> loadMore() async {
+    final current = state.valueOrNull;
+    if (_loadingMore || current == null || current.nextCursor == null || state.isLoading) return;
+    _loadingMore = true;
+    try {
+      final next = await fetch(cursor: current.nextCursor);
+      // 如果加载期间被 invalidate（state 变了），丢弃旧结果
+      final latest = state.valueOrNull;
+      if (latest == null || latest.nextCursor != current.nextCursor) return;
+      state = AsyncData(current.append(next));
+    } catch (_) {
+      // 加载更多失败时保留已有列表，用户可再点一次
+    } finally {
+      _loadingMore = false;
+    }
+  }
+}
+
+/// 已完成任务：可能无限增长，服务端分页返回 {items,nextCursor,total}
+class DoneTasksNotifier extends PagedListNotifier<Task> {
+  @override
+  Future<PagedResult<Task>> fetch({String? cursor}) =>
+      ref.read(apiClientProvider).doneTasks(cursor: cursor);
+}
+
+final doneTasksProvider =
+    AsyncNotifierProvider<DoneTasksNotifier, PagedResult<Task>>(
+  DoneTasksNotifier.new,
+);
+
 /// 任务详情：autoDispose，离开页面即销毁。
 ///
 /// 之前是普通 family，取过一次就永久缓存 —— 对方提交后你再点进详情，
@@ -247,6 +289,39 @@ final inboxRedemptionsProvider = FutureProvider<List<Redemption>>((ref) async {
 final fulfilledRedemptionsProvider = FutureProvider<List<Redemption>>((ref) async {
   return ref.watch(apiClientProvider).redemptions(scope: 'fulfilled');
 });
+
+/// 兑换记录分页（mine / fulfilled）；inbox 仍用全量 provider 供计数。
+class PagedRedemptionsNotifier
+    extends FamilyAsyncNotifier<PagedResult<Redemption>, String> {
+  bool _loadingMore = false;
+
+  @override
+  Future<PagedResult<Redemption>> build(String scope) =>
+      ref.read(apiClientProvider).pagedRedemptions(scope: scope);
+
+  Future<void> loadMore() async {
+    final current = state.valueOrNull;
+    if (_loadingMore || current == null || current.nextCursor == null || state.isLoading) return;
+    _loadingMore = true;
+    try {
+      final next = await ref
+          .read(apiClientProvider)
+          .pagedRedemptions(scope: arg, cursor: current.nextCursor);
+      final latest = state.valueOrNull;
+      if (latest == null || latest.nextCursor != current.nextCursor) return;
+      state = AsyncData(current.append(next));
+    } catch (_) {
+      // 加载更多失败时保留已有列表，用户可再点一次
+    } finally {
+      _loadingMore = false;
+    }
+  }
+}
+
+final pagedRedemptionsProvider =
+    AsyncNotifierProvider.family<PagedRedemptionsNotifier, PagedResult<Redemption>, String>(
+  PagedRedemptionsNotifier.new,
+);
 
 /// 单条兑换详情：深链/刷新时也能拿到；离开页面即销毁
 final redemptionByIdProvider =

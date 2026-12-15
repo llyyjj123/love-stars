@@ -3,6 +3,7 @@ import { AppError } from './ledger';
 import { AuthError, hashPassword, verifyPassword, TokenService, LoginGuard, IdempotencyStore } from './auth';
 import { CheckinService, TaskService, RedemptionService, OPENING, dateKeyOf, Item } from './domain';
 import { createWorld, LedgerStore, Ledger } from './ledger';
+import { pageRows, pageParams } from './paging';
 
 /** 统一响应：{ ok, data } 或 { ok:false, error:{code,message}, traceId } */
 function send(res: ServerResponse, status: number, body: unknown) {
@@ -46,6 +47,7 @@ const CODE_TO_STATUS: Record<string, number> = {
   ACCOUNT_NOT_FOUND: 500,
   NOT_FOUND: 404,
   METHOD_NOT_ALLOWED: 405,
+  CURSOR_INVALID: 400,
 };
 
 function readBody(req: IncomingMessage): Promise<any> {
@@ -263,6 +265,11 @@ export function buildServer(opts: ServerOptions) {
       if (path === '/tasks' && method === 'GET') {
         const scope = url.searchParams.get('scope') ?? 'all';
         const all = [...tasks.tasks.values()];
+        if (scope === 'done') {
+          const done = all.filter((t) =>
+            t.status === 'confirmed' && (t.assigneeId === me.id || t.publisherId === me.id));
+          return ok(res, pageRows(done, pageParams(url)));
+        }
         const list = scope === 'assigned'
           ? all.filter((t) => t.assigneeId === me.id)
           : scope === 'published'
@@ -336,12 +343,11 @@ export function buildServer(opts: ServerOptions) {
       }
       if (path === '/redemptions' && method === 'GET') {
         const scope = url.searchParams.get('scope') ?? 'mine';
-        const list = scope === 'inbox'
-          ? redemptions.pendingFor(me.id)
-          : scope === 'fulfilled'
-            ? redemptions.fulfilledBy(me.id)
-            : redemptions.mineFor(me.id);
-        return ok(res, list);
+        if (scope === 'inbox') return ok(res, redemptions.pendingFor(me.id));
+        const list = scope === 'fulfilled'
+          ? redemptions.fulfilledBy(me.id)
+          : redemptions.mineFor(me.id);
+        return ok(res, pageRows(list, pageParams(url)));
       }
       const rdGet = /^\/redemptions\/([^/]+)$/.exec(path);
       if (rdGet && method === 'GET') {

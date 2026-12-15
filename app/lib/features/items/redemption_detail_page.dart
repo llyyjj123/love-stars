@@ -307,6 +307,7 @@ class RedemptionDetailPage extends ConsumerWidget {
       await ref.read(apiClientProvider).nudge(r.id);
       ref.invalidate(redemptionByIdProvider(r.id));
       ref.invalidate(myRedemptionsProvider);
+      ref.invalidate(pagedRedemptionsProvider);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('已提醒 TA 来兑现')),

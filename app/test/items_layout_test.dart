@@ -4,8 +4,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:love_stars/core/theme/app_theme.dart';
 import 'package:love_stars/core/theme/tokens.dart';
 import 'package:love_stars/data/models/models.dart';
+import 'package:love_stars/data/models/paged_result.dart';
 import 'package:love_stars/data/providers/providers.dart';
 import 'package:love_stars/features/items/items_page.dart';
+
+class _EmptyPagedRedemptions extends PagedRedemptionsNotifier {
+  @override
+  Future<PagedResult<Redemption>> build(String scope) async =>
+      const PagedResult<Redemption>(items: [], nextCursor: null, total: 0);
+}
 
 void main() {
   Widget buildItems(Size size) {
@@ -16,6 +23,7 @@ void main() {
         ),
         inboxRedemptionsProvider.overrideWith((ref) async => <Redemption>[]),
         myRedemptionsProvider.overrideWith((ref) async => <Redemption>[]),
+        pagedRedemptionsProvider.overrideWith(_EmptyPagedRedemptions.new),
         itemsProvider.overrideWith(
           (ref) async => [
             const Item(

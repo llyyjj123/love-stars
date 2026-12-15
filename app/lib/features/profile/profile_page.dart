@@ -24,6 +24,7 @@ class ProfilePage extends ConsumerWidget {
         onRefresh: () async {
           ref.invalidate(bothWalletsProvider);
           ref.invalidate(myRedemptionsProvider);
+          ref.invalidate(pagedRedemptionsProvider);
           ref.invalidate(daysTogetherProvider);
           ref.invalidate(togetherSinceProvider);
           ref.invalidate(weeklySummaryProvider);

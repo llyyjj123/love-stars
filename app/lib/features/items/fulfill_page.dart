@@ -101,6 +101,7 @@ class _FulfillPageState extends ConsumerState<FulfillPage> {
 
       ref.invalidate(inboxRedemptionsProvider);
       ref.invalidate(myRedemptionsProvider);
+      ref.invalidate(pagedRedemptionsProvider);
       ref.invalidate(fulfilledRedemptionsProvider);
       ref.invalidate(redemptionByIdProvider);
       ref.invalidate(weeklySummaryProvider);

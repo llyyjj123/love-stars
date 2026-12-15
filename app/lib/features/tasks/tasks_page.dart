@@ -23,7 +23,7 @@ class TasksPage extends ConsumerWidget {
     final assigned = ref.watch(tasksProvider('assigned'));
     final published = ref.watch(tasksProvider('published'));
     final pending = ref.watch(pendingConfirmProvider);
-    final done = ref.watch(tasksProvider('done'));
+    final done = ref.watch(doneTasksProvider);
     final ciState = ref.watch(checkInStateProvider);
     final systemTask = ref.watch(systemTaskProvider);
 
@@ -61,6 +61,7 @@ class TasksPage extends ConsumerWidget {
           seen.clear();
           ref.invalidate(systemTaskProvider);
           ref.invalidate(tasksProvider);
+          ref.invalidate(doneTasksProvider);
           if (context.mounted) {
             ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('已加入「我在做」：${task.title}')));
           }
@@ -79,6 +80,7 @@ class TasksPage extends ConsumerWidget {
         onRefresh: () async {
           ref.invalidate(walletProvider);
           ref.invalidate(tasksProvider);
+          ref.invalidate(doneTasksProvider);
           ref.invalidate(pendingConfirmProvider);
           ref.invalidate(checkInStateProvider);
         },
@@ -460,17 +462,24 @@ class TasksPage extends ConsumerWidget {
               error: (_, __) => const SizedBox.shrink(),
             ),
 
-            // 已完成（折叠，默认不展开）
+            // 已完成（折叠，默认不展开；分页加载）
             done.when(
-              data: (list) => list.isEmpty
+              data: (page) => page.items.isEmpty
                   ? const SizedBox.shrink()
-                  : _DoneSection(tasks: list),
+                  : _DoneSection(
+                      tasks: page.items,
+                      total: page.total,
+                      hasMore: page.hasMore,
+                      onLoadMore: () {
+                        ref.read(doneTasksProvider.notifier).loadMore();
+                      },
+                    ),
               loading: () => const SizedBox.shrink(),
               error: (_, __) => const SizedBox.shrink(),
             ),
 
             // 空状态
-            if (assigned.value?.isEmpty == true && published.value?.isEmpty == true && pending.value?.isEmpty == true && done.value?.isEmpty == true)
+            if (assigned.value?.isEmpty == true && published.value?.isEmpty == true && pending.value?.isEmpty == true && (done.value?.items.isEmpty ?? true))
               SizedBox(
                 height: 320,
                 child: StateView.empty(
@@ -712,7 +721,15 @@ class _DrawPreviewSheet extends StatelessWidget {
 /// 已完成任务：默认折叠，点开才显示，不占首页空间
 class _DoneSection extends StatefulWidget {
   final List<Task> tasks;
-  const _DoneSection({required this.tasks});
+  final int total;
+  final bool hasMore;
+  final VoidCallback onLoadMore;
+  const _DoneSection({
+    required this.tasks,
+    required this.total,
+    required this.hasMore,
+    required this.onLoadMore,
+  });
 
   @override
   State<_DoneSection> createState() => _DoneSectionState();
@@ -735,7 +752,7 @@ class _DoneSectionState extends State<_DoneSection> {
               children: [
                 AppIcon(AppIcons.expandMore, size: 18, color: AppColors.text3),
                 const SizedBox(width: 4),
-                Text('已完成 ${widget.tasks.length} 个', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.text2)),
+                Text('已完成 ${widget.total} 个', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.text2)),
               ],
             ),
           ),
@@ -778,6 +795,19 @@ class _DoneSectionState extends State<_DoneSection> {
                     ),
                   ),
                 ],
+                if (widget.hasMore)
+                  InkWell(
+                    onTap: widget.onLoadMore,
+                    child: const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 12),
+                      child: Center(
+                        child: Text(
+                          '加载更多',
+                          style: TextStyle(fontSize: 13, color: AppColors.primaryDeep, fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),

@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:love_stars/core/network/api_client.dart';
+import 'package:love_stars/core/network/realtime_service.dart';
 import 'package:love_stars/core/storage/token_store.dart';
 import 'package:love_stars/core/theme/app_theme.dart';
 import 'package:love_stars/data/models/models.dart';
+import 'package:love_stars/data/models/paged_result.dart';
 import 'package:love_stars/data/providers/providers.dart';
 import 'package:love_stars/features/auth/login_page.dart';
 import 'package:love_stars/features/profile/ledger_page.dart';
@@ -20,6 +22,7 @@ import 'package:love_stars/features/profile/memories_page.dart';
 import 'package:love_stars/features/profile/settings_page.dart';
 import 'package:love_stars/core/couple.dart';
 import 'package:love_stars/widgets/app_card.dart';
+import 'package:love_stars/features/shell.dart';
 import 'package:love_stars/main.dart';
 
 /// 用内存版 ApiClient 替换真实网络：只覆盖这几个页面会用到的接口。
@@ -71,17 +74,29 @@ class FakeApi extends ApiClient {
     return currentSystemTask!;
   }
 
-  List<Task> doneTasks = [];
+  List<Task> doneTaskList = [];
 
   @override
   Future<List<Task>> tasks({String scope = 'all'}) async =>
-      scope == 'done' ? doneTasks : [];
+      scope == 'done' ? doneTaskList : [];
+
+  @override
+  Future<PagedResult<Task>> doneTasks({String? cursor, int limit = 30}) async =>
+      PagedResult(items: doneTaskList, nextCursor: null, total: doneTaskList.length);
 
   @override
   Future<List<Item>> items() async => itemList;
 
   @override
   Future<List<Redemption>> redemptions({String scope = 'mine'}) async => [];
+
+  @override
+  Future<PagedResult<Redemption>> pagedRedemptions({
+    required String scope,
+    String? cursor,
+    int limit = 30,
+  }) async =>
+      const PagedResult(items: [], nextCursor: null, total: 0);
 
   @override
   Future<List<Task>> pendingConfirm() async => [];
@@ -271,6 +286,34 @@ void main() {
       expect(box.height, closeTo(colWidth + 86, 2.0),
           reason: '尺寸 $size 下卡片高度应随列宽变化');
     }
+  });
+
+  testWidgets('实时连接断开显示重连横幅，恢复后消失', (tester) async {
+    late RealtimeService svc;
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        pendingConfirmProvider.overrideWith((ref) async => []),
+        inboxRedemptionsProvider.overrideWith((ref) async => []),
+        realtimeProvider.overrideWith((ref) {
+          svc = RealtimeService(ref);
+          return svc;
+        }),
+      ],
+      child: MaterialApp(
+        theme: buildTheme(),
+        home: const AppShell(child: SizedBox.shrink(), location: '/'),
+      ),
+    ));
+    await tester.pump();
+    expect(find.text('实时连接断开，正在重连…'), findsOneWidget);
+
+    svc.connected.value = true;
+    await tester.pump();
+    expect(find.text('实时连接断开，正在重连…'), findsNothing);
+
+    svc.connected.value = false;
+    await tester.pump();
+    expect(find.text('实时连接断开，正在重连…'), findsOneWidget);
   });
 
   testWidgets('整个 App 能启动，不在 initState 里误用 ref.listen', (tester) async {
@@ -549,7 +592,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     final api = FakeApi('user-a')
-      ..doneTasks = [
+      ..doneTaskList = [
         Task(id: 'd1', origin: 'custom', publisherId: 'user-a', assigneeId: 'user-b',
             title: '已经完成的事', reward: 2, status: 'confirmed'),
       ];

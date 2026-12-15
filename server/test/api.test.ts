@@ -248,12 +248,15 @@ test('已兑现列表：兑现方 scope=fulfilled 能看到', async () => {
     });
     const f = await api(base, '/redemptions?scope=fulfilled', { token: tb });
     assert.equal(f.status, 200);
-    assert.equal(f.body.data.length, 1);
-    assert.equal(f.body.data[0].id, id);
-    assert.equal(f.body.data[0].status, 'fulfilled');
+    assert.equal(f.body.data.items.length, 1);
+    assert.equal(f.body.data.items[0].id, id);
+    assert.equal(f.body.data.items[0].status, 'fulfilled');
+    assert.equal(f.body.data.total, 1);
+    assert.equal(f.body.data.nextCursor, null);
     // 兑换人看不到兑现方的 fulfilled 列表
     const f2 = await api(base, '/redemptions?scope=fulfilled', { token: ta });
-    assert.equal(f2.body.data.length, 0);
+    assert.equal(f2.body.data.items.length, 0);
+    assert.equal(f2.body.data.total, 0);
   } finally { close(); }
 });
 
@@ -385,5 +388,73 @@ test('回忆相册：任务提交照片 + 兑现照片按时间倒序', async ()
     const kinds = mem.body.data.map((x: any) => x.kind).sort();
     assert.deepEqual(kinds, ['redemption', 'task']);
     assert.ok(mem.body.data.every((x: any) => x.photoUrl && x.title));
+  } finally { close(); }
+});
+
+test('已完成任务分页：limit/cursor 正确翻页，bad cursor 返回 400', async () => {
+  const { base, close } = await start();
+  try {
+    const ta = await login(base, 'a', 'pa');
+    const tb = await login(base, 'b', 'pb');
+    // 造 5 个已完成任务
+    for (let i = 0; i < 5; i++) {
+      const pub = await api(base, '/tasks', { method: 'POST', token: ta, body: JSON.stringify({ title: '任务' + i, reward: 2 }) });
+      const id = pub.body.data.id;
+      await api(base, '/tasks/' + id + '/accept', { method: 'POST', token: tb });
+      await api(base, '/tasks/' + id + '/submit', { method: 'POST', token: tb });
+      await api(base, '/tasks/' + id + '/confirm', { method: 'POST', token: ta });
+    }
+
+    const p1 = await api(base, '/tasks?scope=done&limit=2', { token: ta });
+    assert.equal(p1.status, 200);
+    assert.equal(p1.body.data.items.length, 2);
+    assert.equal(p1.body.data.total, 5);
+    assert.ok(p1.body.data.nextCursor);
+
+    const p2 = await api(base, '/tasks?scope=done&limit=2&cursor=' + p1.body.data.nextCursor, { token: ta });
+    assert.equal(p2.body.data.items.length, 2);
+    assert.ok(p2.body.data.nextCursor);
+    assert.notEqual(p2.body.data.items[0].id, p1.body.data.items[0].id);
+
+    const p3 = await api(base, '/tasks?scope=done&limit=2&cursor=' + p2.body.data.nextCursor, { token: ta });
+    assert.equal(p3.body.data.items.length, 1);
+    assert.equal(p3.body.data.nextCursor, null);
+    assert.equal(p3.body.data.total, 5);
+
+    // 未分页的 assigned 仍是数组
+    const a = await api(base, '/tasks?scope=assigned', { token: tb });
+    assert.ok(Array.isArray(a.body.data));
+
+    const bad = await api(base, '/tasks?scope=done&cursor=no-such-id', { token: ta });
+    assert.equal(bad.status, 400);
+    assert.equal(bad.body.error.code, 'CURSOR_INVALID');
+  } finally { close(); }
+});
+
+test('兑换记录分页：mine 返回 {items,total}，inbox 仍是数组', async () => {
+  const { base, close } = await start();
+  try {
+    const ta = await login(base, 'a', 'pa');
+    const tb = await login(base, 'b', 'pb');
+    for (let i = 0; i < 3; i++) {
+      await api(base, '/redemptions', { method: 'POST', token: ta, body: JSON.stringify({ itemId: 'hug', quantity: 1 }) });
+    }
+    const inb = await api(base, '/redemptions?scope=inbox', { token: tb });
+    assert.ok(Array.isArray(inb.body.data), 'inbox 必须保持数组（红点/计数用）');
+    assert.equal(inb.body.data.length, 3);
+
+    const p1 = await api(base, '/redemptions?scope=mine&limit=2', { token: ta });
+    assert.equal(p1.status, 200);
+    assert.equal(p1.body.data.items.length, 2);
+    assert.equal(p1.body.data.total, 3);
+    assert.ok(p1.body.data.nextCursor);
+
+    const p2 = await api(base, '/redemptions?scope=mine&limit=2&cursor=' + p1.body.data.nextCursor, { token: ta });
+    assert.equal(p2.body.data.items.length, 1);
+    assert.equal(p2.body.data.nextCursor, null);
+
+    const bad = await api(base, '/redemptions?scope=mine&cursor=bad', { token: ta });
+    assert.equal(bad.status, 400);
+    assert.equal(bad.body.error.code, 'CURSOR_INVALID');
   } finally { close(); }
 });
