@@ -17,6 +17,7 @@ import 'package:love_stars/features/items/item_art.dart';
 import 'package:love_stars/features/items/items_page.dart';
 import 'package:love_stars/features/profile/profile_page.dart';
 import 'package:love_stars/features/profile/memories_page.dart';
+import 'package:love_stars/features/profile/settings_page.dart';
 import 'package:love_stars/core/couple.dart';
 import 'package:love_stars/widgets/app_card.dart';
 import 'package:love_stars/main.dart';
@@ -712,6 +713,52 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('一个拥抱'), findsOneWidget);
     expect(find.text('洗碗'), findsOneWidget);
+  });
+
+  testWidgets('回忆相册窄屏 320 不溢出', (tester) async {
+    tester.view.physicalSize = const Size(640, 2000);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final api = FakeApi('user-a')
+      ..memoryList = [
+        Memorial(kind: 'redemption', id: 'r1', photoUrl: 'http://test/a.jpg', title: '一个拥抱', note: '抱抱', at: DateTime(2026, 11, 20), by: 'user-b', byName: '媛'),
+        Memorial(kind: 'task', id: 't1', photoUrl: 'http://test/b.jpg', title: '洗碗', at: DateTime(2026, 11, 21), by: 'user-a', byName: '杰'),
+      ];
+    await tester.pumpWidget(harness(const MemoriesPage(), api));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull, reason: '窄屏不能溢出');
+  });
+
+  testWidgets('设置页有可点的「我们在一起」行，不再有假提醒开关', (tester) async {
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final api = FakeApi('user-a');
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        apiClientProvider.overrideWithValue(api),
+        sessionProvider.overrideWith((ref) => _FakeSession(
+              api,
+              ref.watch(tokenStoreProvider),
+              ref,
+              Session(
+                user: User(id: 'user-a', username: 'a', displayName: '杰'),
+                partner: User(id: 'user-b', username: 'b', displayName: '媛'),
+              ),
+            )),
+        togetherSinceProvider.overrideWith((ref) async => '2023-06-18'),
+        daysTogetherProvider.overrideWith((ref) async => 900),
+      ],
+      child: MaterialApp(theme: buildTheme(), home: const SettingsPage()),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('我们在一起'), findsOneWidget);
+    expect(find.textContaining('2023-06-18'), findsOneWidget);
+    expect(find.byType(Switch), findsNothing, reason: '假提醒开关已删除');
   });
 
   testWidgets('里程碑文案只在特别的日子出现', (tester) async {
