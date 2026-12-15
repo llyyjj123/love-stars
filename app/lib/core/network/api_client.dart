@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import '../../data/models/models.dart';
+import '../../data/models/paged_result.dart';
 import '../storage/token_store.dart';
 
 /// 统一 API 客户端
@@ -140,9 +141,26 @@ class ApiClient {
     final j = await _unwrap<Map<String, dynamic>>(() => _dio.post('/tasks/$taskId/join'));
     return Task.fromJson(j);
   }
+  /// 任务列表。assigned / published / all 仍返回数组；
+  /// done（已完成）可能无限增长，返回 {items,nextCursor,total} 分页。
   Future<List<Task>> tasks({String scope = 'all'}) async {
-    final list = await _unwrap<List<dynamic>>(() => _dio.get('/tasks', queryParameters: {'scope': scope}));
+    final j = await _unwrap<dynamic>(() => _dio.get('/tasks', queryParameters: {'scope': scope}));
+    final list = j is Map<String, dynamic>
+        ? (j['items'] as List<dynamic>? ?? const [])
+        : (j as List<dynamic>);
     return list.map((e) => Task.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  Future<PagedResult<Task>> doneTasks({String? cursor, int limit = 30}) async {
+    final j = await _unwrap<Map<String, dynamic>>(() => _dio.get(
+          '/tasks',
+          queryParameters: {
+            'scope': 'done',
+            'limit': limit,
+            if (cursor != null) 'cursor': cursor,
+          },
+        ));
+    return PagedResult.fromJson(j, Task.fromJson);
   }
 
   Future<Task> publishTask({
@@ -210,11 +228,32 @@ class ApiClient {
     return Redemption.fromJson(j);
   }
 
+  /// 兑换列表：inbox 仍返回数组（红点/计数用）；
+  /// mine / fulfilled 为历史记录，返回 {items,nextCursor,total} 分页。
   Future<List<Redemption>> redemptions({String scope = 'mine'}) async {
-    final list = await _unwrap<List<dynamic>>(
+    final j = await _unwrap<dynamic>(
       () => _dio.get('/redemptions', queryParameters: {'scope': scope}),
     );
+    final list = j is Map<String, dynamic>
+        ? (j['items'] as List<dynamic>? ?? const [])
+        : (j as List<dynamic>);
     return list.map((e) => Redemption.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  Future<PagedResult<Redemption>> pagedRedemptions({
+    required String scope,
+    String? cursor,
+    int limit = 30,
+  }) async {
+    final j = await _unwrap<Map<String, dynamic>>(() => _dio.get(
+          '/redemptions',
+          queryParameters: {
+            'scope': scope,
+            'limit': limit,
+            if (cursor != null) 'cursor': cursor,
+          },
+        ));
+    return PagedResult.fromJson(j, Redemption.fromJson);
   }
 
   /// 单条兑换详情（深链 / 刷新用）

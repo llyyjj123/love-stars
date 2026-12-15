@@ -4,8 +4,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:love_stars/core/theme/app_theme.dart';
 import 'package:love_stars/core/theme/tokens.dart';
 import 'package:love_stars/data/models/models.dart';
+import 'package:love_stars/data/models/paged_result.dart';
 import 'package:love_stars/data/providers/providers.dart';
 import 'package:love_stars/features/tasks/tasks_page.dart';
+
+class _EmptyDoneNotifier extends DoneTasksNotifier {
+  @override
+  Future<PagedResult<Task>> build() async =>
+      const PagedResult<Task>(items: [], nextCursor: null, total: 0);
+}
 
 void main() {
   Widget buildTasks(Size size) {
@@ -30,6 +37,7 @@ void main() {
         pendingConfirmProvider.overrideWith((ref) async => [
           mk('p1', '一个非常非常长的任务标题用来测试窄屏溢出情况', 999, 'submitted'),
         ]),
+        doneTasksProvider.overrideWith(() => _EmptyDoneNotifier()),
         tasksProvider.overrideWith(
           (ref, scope) async => scope == 'assigned'
               ? [mk('t1', '同样很长的任务标题用来测试省略号', 99, 'accepted')]

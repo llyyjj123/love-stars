@@ -11,6 +11,7 @@ import { WeChatNotifier } from './notify';
 import { SYSTEM_TASKS } from './system-tasks';
 // 物品清单同样单点定义：main / reset / seed 共用，避免三份拷贝各改各的
 import { ITEMS, itemRows } from './items';
+import { pageParams } from './paging';
 
 /** CORS —— Flutter Web 调试时浏览器会做预检，必须放行 */
 function cors(res: ServerResponse) {
@@ -39,8 +40,51 @@ const STATUS: Record<string, number> = {
   REDEMPTION_NOT_FOUND: 404, REDEMPTION_NOT_ALLOWED: 403, REDEMPTION_QTY_INVALID: 400,
   REDEMPTION_PHOTO_REQUIRED: 400, REDEMPTION_ALREADY_FULFILLED: 409, REDEMPTION_NOTE_TOO_LONG: 400,
   NUDGE_TOO_FREQUENT: 429, AMOUNT_INVALID: 400, ACCOUNT_NOT_FOUND: 500, NOT_FOUND: 404, DATE_INVALID: 400,
+  CURSOR_INVALID: 400,
   UPLOAD_EMPTY: 400, UPLOAD_TOO_LARGE: 413, UPLOAD_BAD_TYPE: 415, UPLOAD_BAD_REQUEST: 400,
 };
+
+/**
+ * Prisma 列表分页：按 createdAt 倒序、id 倒序（与内存版 pageRows 一致）。
+ * cursor 必须属于当前 where 的结果集，否则抛 CURSOR_INVALID。
+ * 返回 { items, nextCursor, total }；不改变未分页的其他查询。
+ */
+async function pagedPrisma<T extends { id: string; createdAt: Date }>(
+  delegate: any,
+  where: any,
+  url: URL,
+): Promise<{ items: T[]; nextCursor: string | null; total: number }> {
+  const params = pageParams(url);
+  const total = await delegate.count({ where });
+  let filter: any = where;
+  if (params.cursor) {
+    const c = await delegate.findFirst({
+      where: { AND: [where, { id: params.cursor }] },
+      select: { id: true, createdAt: true },
+    });
+    if (!c) throw Object.assign(new Error('invalid cursor'), { code: 'CURSOR_INVALID' });
+    filter = {
+      AND: [
+        where,
+        {
+          OR: [
+            { createdAt: { lt: c.createdAt } },
+            { createdAt: c.createdAt, id: { lt: c.id } },
+          ],
+        },
+      ],
+    };
+  }
+  const rows = await delegate.findMany({
+    where: filter,
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    take: params.limit + 1,
+  });
+  const hasMore = rows.length > params.limit;
+  const items = rows.slice(0, params.limit);
+  const nextCursor = hasMore && items.length > 0 ? items[items.length - 1].id : null;
+  return { items, nextCursor, total };
+}
 
 function readBody(req: IncomingMessage): Promise<any> {
   return new Promise((resolve, reject) => {
@@ -339,6 +383,10 @@ const server = createServer(async (req, res) => {
         // 已完成：只要 confirmed，不看 live 排除列表（confirmed 本来就不在里面）
         : scope === 'done' ? { status: 'confirmed', OR: [{ assigneeId: me }, { publisherId: me }] }
         : { ...live, OR: [{ assigneeId: me }, { publisherId: me }] };
+      // 只有「已完成」列表会无限增长，单独分页；assigned/published/all 仍是数组。
+      if (scope === 'done') {
+        return ok(res, await pagedPrisma(prisma.task, where, url));
+      }
       return ok(res, await prisma.task.findMany({ where, orderBy: { createdAt: 'desc' } }));
     }
     if (path === '/tasks' && method === 'POST') {
@@ -464,7 +512,11 @@ const server = createServer(async (req, res) => {
         : scope === 'fulfilled'
           ? { fulfillBy: me, status: 'fulfilled' }
           : { redeemerId: me };
-      return ok(res, await prisma.redemption.findMany({ where, orderBy: { createdAt: 'desc' } }));
+      // inbox 会用于红点和「还差 N 件」计数，保持全量；mine / fulfilled 是历史记录，分页。
+      if (scope === 'inbox') {
+        return ok(res, await prisma.redemption.findMany({ where, orderBy: { createdAt: 'desc' } }));
+      }
+      return ok(res, await pagedPrisma(prisma.redemption, where, url));
     }
     const rdGet = /^\/redemptions\/([^/]+)$/.exec(path);
     if (rdGet && method === 'GET') {

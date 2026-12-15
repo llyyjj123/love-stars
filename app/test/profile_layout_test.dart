@@ -7,8 +7,15 @@ import 'package:love_stars/core/storage/token_store.dart';
 import 'package:love_stars/core/theme/app_theme.dart';
 import 'package:love_stars/core/theme/tokens.dart';
 import 'package:love_stars/data/models/models.dart';
+import 'package:love_stars/data/models/paged_result.dart';
 import 'package:love_stars/data/providers/providers.dart';
 import 'package:love_stars/features/profile/profile_page.dart';
+
+class _EmptyPagedRedemptions extends PagedRedemptionsNotifier {
+  @override
+  Future<PagedResult<Redemption>> build(String scope) async =>
+      const PagedResult<Redemption>(items: [], nextCursor: null, total: 0);
+}
 
 class _NoopStore extends TokenStore {
   @override
@@ -39,6 +46,7 @@ void main() {
           (ref) async => {'mine': 999999, 'partner': 999999, 'weekGain': 999},
         ),
         myRedemptionsProvider.overrideWith((ref) async => <Redemption>[]),
+        pagedRedemptionsProvider.overrideWith(_EmptyPagedRedemptions.new),
         daysTogetherProvider.overrideWith((ref) async => 9999),
         togetherSinceProvider.overrideWith((ref) async => '2000-01-01'),
         weeklySummaryProvider.overrideWith((ref) async => {

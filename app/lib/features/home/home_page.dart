@@ -36,6 +36,7 @@ class HomePage extends ConsumerWidget {
           ref.invalidate(walletProvider);
           ref.invalidate(bothWalletsProvider);
           ref.invalidate(tasksProvider);
+          ref.invalidate(doneTasksProvider);
           ref.invalidate(pendingConfirmProvider);
           ref.invalidate(systemTaskProvider);
         },

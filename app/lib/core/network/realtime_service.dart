@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
@@ -20,8 +21,9 @@ class RealtimeService {
   String? _token;
   bool _disposed = false;
 
-  /// 连接状态：给 UI 显示「离线」提示用
-  bool connected = false;
+  /// 连接状态（可监听）：true 仅在收到服务端 hello 后成立，
+  /// 断线、主动断开或连接失败时为 false，供 UI 显示「正在重连」横幅。
+  final ValueNotifier<bool> connected = ValueNotifier<bool>(false);
 
   /// 收到 nudged 事件时通知 UI 弹提示
   final _nudgeController = StreamController<String>.broadcast();
@@ -57,7 +59,8 @@ class RealtimeService {
         cancelOnError: false,
       );
 
-      connected = true;
+      // 先不复位为 true：等收到 hello 才认为真正连上
+      connected.value = false;
       _startHeartbeat();
     } catch (_) {
       _scheduleReconnect();
@@ -73,7 +76,7 @@ class RealtimeService {
     }
 
     if (msg['type'] == 'hello') {
-      connected = true;
+      connected.value = true;
       return;
     }
     if (msg['type'] != 'event') return;
@@ -86,6 +89,7 @@ class RealtimeService {
         // 有人兑换了 → 待我兑现列表变了
         _ref.invalidate(inboxRedemptionsProvider);
         _ref.invalidate(myRedemptionsProvider);
+        _ref.invalidate(pagedRedemptionsProvider);
         _ref.invalidate(walletProvider);
         _ref.invalidate(bothWalletsProvider);
         _ref.invalidate(weeklySummaryProvider);
@@ -94,6 +98,7 @@ class RealtimeService {
       case 'redemption.fulfilled':
         // TA 兑现了 → 我的兑换记录变了；我也可能刚兑现完 → 已兑现列表变了
         _ref.invalidate(myRedemptionsProvider);
+        _ref.invalidate(pagedRedemptionsProvider);
         _ref.invalidate(inboxRedemptionsProvider);
         _ref.invalidate(fulfilledRedemptionsProvider);
         _ref.invalidate(bothWalletsProvider);
@@ -119,6 +124,7 @@ class RealtimeService {
       case 'task.expired':
         // 事件内容可能过期；只失效并重新读取服务端权威状态。
         _ref.invalidate(tasksProvider);
+        _ref.invalidate(doneTasksProvider);
         _ref.invalidate(pendingConfirmProvider);
         _ref.invalidate(walletProvider);
         _ref.invalidate(bothWalletsProvider);
@@ -140,7 +146,7 @@ class RealtimeService {
   }
 
   void _onDone() {
-    connected = false;
+    if (!_disposed) connected.value = false;
     _heartbeat?.cancel();
     _scheduleReconnect();
   }
@@ -176,13 +182,14 @@ class RealtimeService {
       await _channel?.sink.close();
     } catch (_) {}
     _channel = null;
-    connected = false;
+    if (!_disposed) connected.value = false;
   }
 
   void dispose() {
     _disposed = true;
     disconnect();
     _nudgeController.close();
+    connected.dispose();
   }
 }
 

@@ -29,6 +29,7 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage> {
     try {
       await ref.read(apiClientProvider).taskAction(widget.taskId, action, photoUrl: photoUrl, note: note);
       ref.invalidate(tasksProvider);
+      ref.invalidate(doneTasksProvider);
       ref.invalidate(taskByIdProvider(widget.taskId));
       ref.invalidate(pendingConfirmProvider);
       ref.invalidate(walletProvider);
@@ -496,6 +497,8 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage> {
                   onRefresh: () async {
                     ref.invalidate(taskByIdProvider(widget.taskId));
                     ref.invalidate(tasksProvider);
+                    ref.invalidate(doneTasksProvider);
+      ref.invalidate(doneTasksProvider);
                     await ref.read(taskByIdProvider(widget.taskId).future);
                   },
                   child: ListView(

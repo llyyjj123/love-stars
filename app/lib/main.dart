@@ -65,11 +65,13 @@ class _LoveStarsAppState extends ConsumerState<LoveStarsApp> with WidgetsBinding
     ref.invalidate(walletProvider);
     ref.invalidate(bothWalletsProvider);
     ref.invalidate(tasksProvider);
+    ref.invalidate(doneTasksProvider);
     ref.invalidate(pendingConfirmProvider);
     ref.invalidate(systemTaskProvider);
     ref.invalidate(taskByIdProvider);
     ref.invalidate(checkInStateProvider);
     ref.invalidate(myRedemptionsProvider);
+    ref.invalidate(pagedRedemptionsProvider);
     ref.invalidate(inboxRedemptionsProvider);
     ref.invalidate(giftsSentProvider);
     ref.invalidate(giftsReceivedProvider);

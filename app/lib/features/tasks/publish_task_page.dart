@@ -122,6 +122,7 @@ class _PublishTaskPageState extends ConsumerState<PublishTaskPage> {
           );
       await _clearDraft();
       ref.invalidate(tasksProvider);
+      ref.invalidate(doneTasksProvider);
       ref.invalidate(walletProvider);
       ref.invalidate(bothWalletsProvider);
       ref.invalidate(weeklySummaryProvider);
