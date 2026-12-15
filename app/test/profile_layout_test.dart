@@ -40,6 +40,15 @@ void main() {
         ),
         myRedemptionsProvider.overrideWith((ref) async => <Redemption>[]),
         daysTogetherProvider.overrideWith((ref) async => 9999),
+        togetherSinceProvider.overrideWith((ref) async => '2000-01-01'),
+        weeklySummaryProvider.overrideWith((ref) async => {
+          'weekStart': '2026-11-23',
+          'earned': 12,
+          'spent': 4,
+          'tasksDone': 3,
+          'redemptions': 1,
+          'pendingInbox': 2,
+        }),
       ],
       child: MaterialApp(
         theme: buildTheme(),
