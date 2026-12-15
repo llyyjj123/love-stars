@@ -124,6 +124,7 @@ class _PublishTaskPageState extends ConsumerState<PublishTaskPage> {
       ref.invalidate(tasksProvider);
       ref.invalidate(walletProvider);
       ref.invalidate(bothWalletsProvider);
+      ref.invalidate(weeklySummaryProvider);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('已发布，$_reward 星进入托管')),

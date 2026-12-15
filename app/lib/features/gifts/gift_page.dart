@@ -63,6 +63,7 @@ class _GiftPageState extends ConsumerState<GiftPage> {
           );
       ref.invalidate(walletProvider);
       ref.invalidate(bothWalletsProvider);
+      ref.invalidate(weeklySummaryProvider);
       ref.invalidate(giftsSentProvider);
       ref.invalidate(giftsReceivedProvider);
       if (!mounted) return;

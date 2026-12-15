@@ -606,6 +606,7 @@ class _RedeemableTab extends ConsumerWidget {
                                   ref.invalidate(bothWalletsProvider);
                                   ref.invalidate(myRedemptionsProvider);
                                   ref.invalidate(inboxRedemptionsProvider);
+                                  ref.invalidate(weeklySummaryProvider);
                                   if (context.mounted) context.push('/items/success');
                                 } catch (e) {
                                   setState(() => submitting = false);

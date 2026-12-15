@@ -33,6 +33,8 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage> {
       ref.invalidate(pendingConfirmProvider);
       ref.invalidate(walletProvider);
       ref.invalidate(bothWalletsProvider);
+      ref.invalidate(weeklySummaryProvider);
+      ref.invalidate(memoriesProvider);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_actionLabel(action))));
         // 直接深链进来时没有上一页，pop 会抛 "There is nothing to pop"

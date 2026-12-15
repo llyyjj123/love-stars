@@ -103,6 +103,8 @@ class _FulfillPageState extends ConsumerState<FulfillPage> {
       ref.invalidate(myRedemptionsProvider);
       ref.invalidate(fulfilledRedemptionsProvider);
       ref.invalidate(redemptionByIdProvider);
+      ref.invalidate(weeklySummaryProvider);
+      ref.invalidate(memoriesProvider);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('已兑现，TA 会收到通知')));

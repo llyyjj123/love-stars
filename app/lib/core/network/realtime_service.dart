@@ -88,6 +88,7 @@ class RealtimeService {
         _ref.invalidate(myRedemptionsProvider);
         _ref.invalidate(walletProvider);
         _ref.invalidate(bothWalletsProvider);
+        _ref.invalidate(weeklySummaryProvider);
         break;
 
       case 'redemption.fulfilled':
@@ -95,6 +96,9 @@ class RealtimeService {
         _ref.invalidate(myRedemptionsProvider);
         _ref.invalidate(inboxRedemptionsProvider);
         _ref.invalidate(fulfilledRedemptionsProvider);
+        _ref.invalidate(bothWalletsProvider);
+        _ref.invalidate(weeklySummaryProvider);
+        _ref.invalidate(memoriesProvider);
         break;
 
       case 'redemption.nudged':
@@ -122,6 +126,7 @@ class RealtimeService {
         // 详情页也必须失效：否则对方提交后点进去还是「进行中」，
         // 既看不到照片文案，也没有确认按钮。
         _ref.invalidate(taskByIdProvider);
+        _ref.invalidate(weeklySummaryProvider);
         break;
 
       case 'gift.received':
@@ -129,6 +134,7 @@ class RealtimeService {
         _ref.invalidate(bothWalletsProvider);
         _ref.invalidate(giftsReceivedProvider);
         _ref.invalidate(giftsSentProvider);
+        _ref.invalidate(weeklySummaryProvider);
         break;
     }
   }
