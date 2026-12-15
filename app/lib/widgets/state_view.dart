@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import '../core/mascot.dart';
 import '../core/theme/tokens.dart';
+import '../data/providers/providers.dart';
 
 /// 五态视图 —— 对应 Figma `StateTemplate`
 ///
@@ -20,7 +23,7 @@ import '../core/theme/tokens.dart';
 /// ```
 enum StateViewKind { loading, empty, error, offline, forbidden }
 
-class StateView extends StatelessWidget {
+class StateView extends ConsumerWidget {
   final StateViewKind kind;
 
   /// 主标题，不传则用各状态的默认文案
@@ -124,25 +127,27 @@ class StateView extends StatelessWidget {
     }
   }
 
-  String? get _defaultIllustration {
+  /// 按当前登录账号选吉祥物（lyj 小熊 / 另一位小兔），不再写死某一种。
+  String? _defaultIllustration(String? username) {
     switch (kind) {
       case StateViewKind.empty:
       case StateViewKind.offline:
-        return 'assets/illustrations/bear-rest.svg';
+        return myMascotAsset(username, pose: 'rest');
       case StateViewKind.error:
-        return 'assets/illustrations/bunny-sad.svg';
+        return myMascotAsset(username, pose: 'sad');
       case StateViewKind.forbidden:
-        return 'assets/illustrations/bunny-hopeful.svg';
+        return myMascotAsset(username, pose: 'hopeful');
       case StateViewKind.loading:
         return null;
     }
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     if (kind == StateViewKind.loading) return _buildLoading();
 
-    final art = illustration ?? _defaultIllustration;
+    final username = ref.watch(sessionProvider).value?.user?.username;
+    final art = illustration ?? _defaultIllustration(username);
 
     // 用 SingleChildScrollView 兜底：当父容器高度不足（例如嵌在小卡片里）时
     // 内容可以滚动，而不是抛 RenderFlex overflow 黄黑条。

@@ -10,11 +10,16 @@
 ///   cheer 欢呼（签到页头）
 library;
 
-/// 我的吉祥物资源路径
+/// 吉祥物资源路径
 ///
-/// [pose] 取 'star' | 'rest' | 'cheer'
+/// [username] 为要显示的那位：我 → 自己的 username，TA → partner.username。
+/// [pose] 取 'star' | 'rest' | 'cheer' | 'peek' | 'hopeful' | 'sad' | 'happy'
 String myMascotAsset(String? username, {String pose = 'star'}) {
   final isBear = username == 'lyj';
   final animal = isBear ? 'bear' : 'bunny';
   return 'assets/illustrations/$animal-$pose.svg';
 }
+
+/// 按账号取「TA 的」吉祥物（待确认卡等 TA 视角的插画用）
+String partnerMascotAsset(String? partnerUsername, {String pose = 'star'}) =>
+    myMascotAsset(partnerUsername, pose: pose);

@@ -18,10 +18,17 @@ class ProfilePage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(sessionProvider).value;
     final both = ref.watch(bothWalletsProvider);
-    final myRedemptions = ref.watch(myRedemptionsProvider);
 
     return GradientScaffold(
-      child: ListView(
+      child: RefreshIndicator(
+        onRefresh: () async {
+          ref.invalidate(bothWalletsProvider);
+          ref.invalidate(myRedemptionsProvider);
+          ref.invalidate(daysTogetherProvider);
+          await ref.read(bothWalletsProvider.future);
+        },
+        child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         children: [
           Row(
@@ -134,8 +141,7 @@ class ProfilePage extends ConsumerWidget {
                 const Divider(height: 1, color: AppColors.soft),
                 _menuItem(context, AppIcons.checklist, '我的任务', '我发布的和我在做的', '/me/tasks'),
                 const Divider(height: 1, color: AppColors.soft),
-                _menuItem(context, AppIcons.gift, '我的兑换', '用星星换的小确幸',
-                    myRedemptions.value?.isEmpty == true ? '/items' : '/items'),
+                _menuItem(context, AppIcons.gift, '我的兑换', '用星星换的小确幸', '/items'),
               ],
             ),
           ),
@@ -156,6 +162,7 @@ class ProfilePage extends ConsumerWidget {
             ),
           ),
         ],
+      ),
       ),
     );
   }

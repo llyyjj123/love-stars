@@ -94,27 +94,6 @@ class SettingsPage extends ConsumerWidget {
                 ),
                 const SizedBox(height: 14),
 
-                // 提醒
-                AppCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          const Text('提醒', style: AppText.title),
-                          const Spacer(),
-                          Text('只在这台手机上', style: AppText.caption),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      _toggle(AppIcons.alert, '任务待确认', 'TA 完成、等我点头时', true),
-                      _toggle(AppIcons.calendar, '兑换待兑现', 'TA 换了好东西时', true),
-                      _toggle(AppIcons.sparkle, '每日签到', '每天提醒我打卡', false),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 14),
-
                 // 关于
                 AppCard(
                   child: Column(
@@ -198,45 +177,6 @@ class SettingsPage extends ConsumerWidget {
     );
   }
 
-  Widget _toggle(String icon, String label, String sub, bool value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        children: [
-          Container(
-            width: 30,
-            height: 30,
-            decoration: BoxDecoration(
-              color: AppColors.soft,
-              borderRadius: BorderRadius.circular(AppRadius.tag),
-              border: Border.all(color: AppColors.ink, width: AppStroke.thin),
-            ),
-            child: Center(
-              child: AppIcon(icon, size: 15, color: AppColors.ink),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(label, style: AppText.labelBold),
-                Text(sub, style: AppText.caption),
-              ],
-            ),
-          ),
-          Switch(
-            value: value,
-            onChanged: (_) {},
-            activeThumbColor: AppColors.surface,
-            activeTrackColor: AppColors.primary,
-            inactiveThumbColor: AppColors.surface,
-            inactiveTrackColor: AppColors.soft,
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 /// 版本号：从安装包读取

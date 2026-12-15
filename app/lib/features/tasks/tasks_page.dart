@@ -375,7 +375,10 @@ class TasksPage extends ConsumerWidget {
                                         ),
                                         const SizedBox(width: 4),
                                         SvgPicture.asset(
-                                          'assets/illustrations/bunny-hopeful.svg',
+                                          partnerMascotAsset(
+                                            ref.watch(sessionProvider).value?.partner?.username,
+                                            pose: 'hopeful',
+                                          ),
                                           width: 32,
                                         ),
                                       ],

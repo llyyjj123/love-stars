@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/mascot.dart';
 import '../../core/nav.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/models/models.dart';
@@ -114,7 +115,10 @@ class _NotesPageState extends ConsumerState<NotesPage>
       data: (list) {
         if (list.isEmpty) {
           return StateView.empty(
-            illustration: 'assets/illustrations/bear-rest.svg',
+            illustration: myMascotAsset(
+              ref.watch(sessionProvider).value?.user?.username,
+              pose: 'rest',
+            ),
             title: incoming ? '还没有收到小纸条' : '还没有送过小纸条',
             message: incoming ? 'TA 送星星时写的留言会出现在这里' : '送星星时写一句话，TA 就会收到',
             actionLabel: incoming ? null : '去送星星',

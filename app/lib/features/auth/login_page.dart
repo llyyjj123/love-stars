@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/network/api_client.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/providers/providers.dart';
 import '../../widgets/app_icon.dart';
@@ -49,16 +50,31 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         context.go('/');
       }
     } catch (e) {
-      setState(() => _error = e.toString());
+      if (mounted) setState(() => _error = _messageFor(e));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
   }
 
+  /// 按错误码给不同提示，不再一律显示「账号或密码不对」
+  String _messageFor(Object e) {
+    if (e is ApiException) {
+      switch (e.code) {
+        case 'AUTH_LOCKED':
+          return '试错太多次啦，过 15 分钟再来吧';
+        case 'AUTH_INVALID_CREDENTIALS':
+          return '账号或密码不对哦，再试一次吧';
+        case 'NETWORK_ERROR':
+          return '网络开小差了，检查一下网络再试';
+      }
+    }
+    return '登录没成功，稍后再试一次吧';
+  }
+
   @override
   Widget build(BuildContext context) {
     final session = ref.watch(sessionProvider);
-    session.whenOrNull(error: (e, _) => _error = e.toString());
+    session.whenOrNull(error: (e, _) => _error = _messageFor(e));
 
     return GradientScaffold(
       safeTop: false,
@@ -153,7 +169,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                             const SizedBox(width: 6),
                             Expanded(
                               child: Text(
-                                '账号或密码不对哦，再试一次吧',
+                                _error ?? '登录没成功，稍后再试一次吧',
                                 style: const TextStyle(
                                   fontSize: 12,
                                   color: AppColors.coral,

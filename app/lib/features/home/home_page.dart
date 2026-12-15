@@ -110,6 +110,7 @@ class HomePage extends ConsumerWidget {
                         for (final t in list.take(2)) ...[
                           _PendingCard(
                             task: t,
+                            partnerUsername: session?.partner?.username,
                             onTap: () => context.push('/tasks/${t.id}'),
                           ),
                           const SizedBox(height: 8),
@@ -495,9 +496,14 @@ class _SectionHeader extends StatelessWidget {
 // ============================================================
 class _PendingCard extends StatelessWidget {
   final Task task;
+  final String? partnerUsername;
   final VoidCallback onTap;
 
-  const _PendingCard({required this.task, required this.onTap});
+  const _PendingCard({
+    required this.task,
+    required this.partnerUsername,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -523,7 +529,7 @@ class _PendingCard extends StatelessWidget {
               ),
               const SizedBox(width: 4),
               SvgPicture.asset(
-                'assets/illustrations/bunny-peek.svg',
+                partnerMascotAsset(partnerUsername, pose: 'peek'),
                 width: 32,
               ),
             ],

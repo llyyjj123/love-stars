@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <g>
+    <circle cx="18" cy="21" r="7" fill="#E9B48A" stroke="#2E2622" stroke-width="2.5"/>
+    <circle cx="46" cy="21" r="7" fill="#E9B48A" stroke="#2E2622" stroke-width="2.5"/>
+    <circle cx="18" cy="21" r="3" fill="#F6C453"/>
+    <circle cx="46" cy="21" r="3" fill="#F6C453"/>
+    <circle cx="32" cy="40" r="20" fill="#E9B48A" stroke="#2E2622" stroke-width="2.5"/>
+    <!-- 下垂眉 -->
+    <path d="M24 33 q3 1 5.5 2 M34.5 35 q3 -1 5.5 -2" stroke="#2E2622" stroke-width="1.6"/>
+    <!-- 垂眼 -->
+    <path d="M24 39 q2.5 2 5 0 M35 39 q2.5 2 5 0" stroke="#2E2622" stroke-width="2"/>
+    <ellipse cx="32" cy="44" rx="3.4" ry="2.6" fill="#2E2622"/>
+    <!-- 下弯嘴 -->
+    <path d="M28 50 q4 -3 8 0" stroke="#2E2622" stroke-width="1.8" fill="none"/>
+    <!-- 泪滴 -->
+    <path d="M21 42 q-2.5 3.5 0 6 2.5 -2.5 0 -6z" fill="#8EC5E8" stroke="#2E2622" stroke-width="1.4"/>
+    <ellipse cx="23" cy="46" rx="3.6" ry="2.2" fill="#F2A7B8" opacity=".5"/>
+    <ellipse cx="41" cy="46" rx="3.6" ry="2.2" fill="#F2A7B8" opacity=".5"/>
+  </g>
+</svg>

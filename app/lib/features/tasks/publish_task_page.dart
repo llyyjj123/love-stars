@@ -1,5 +1,8 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/nav.dart';
@@ -17,11 +20,63 @@ class PublishTaskPage extends ConsumerStatefulWidget {
 }
 
 class _PublishTaskPageState extends ConsumerState<PublishTaskPage> {
+  static const _draftKey = 'publish_task_draft';
+
   final _title = TextEditingController(text: '一起看一部电影');
   final _note = TextEditingController();
   int _reward = 4;
   int? _timeLimitHours;   // null = 不限时
   bool _busy = false;
+  bool _restored = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadDraft();
+  }
+
+  /// 打开发布页时恢复上次保存的草稿（只有点「存草稿」才保存）
+  Future<void> _loadDraft() async {
+    try {
+      final sp = await SharedPreferences.getInstance();
+      final raw = sp.getString(_draftKey);
+      if (raw == null || raw.isEmpty) return;
+      final j = jsonDecode(raw) as Map<String, dynamic>;
+      if (!mounted) return;
+      setState(() {
+        _title.text = (j['title'] as String?) ?? '';
+        _note.text = (j['note'] as String?) ?? '';
+        _reward = (j['reward'] as num?)?.toInt() ?? 4;
+        _timeLimitHours = (j['timeLimitHours'] as num?)?.toInt();
+        _restored = true;
+      });
+    } catch (_) {
+      // 草稿损坏不影响正常发布，忽略即可
+    }
+  }
+
+  Future<void> _saveDraft() async {
+    final sp = await SharedPreferences.getInstance();
+    await sp.setString(
+      _draftKey,
+      jsonEncode({
+        'title': _title.text,
+        'note': _note.text,
+        'reward': _reward,
+        'timeLimitHours': _timeLimitHours,
+      }),
+    );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('草稿已保存')),
+    );
+    popOrHome(context);
+  }
+
+  Future<void> _clearDraft() async {
+    final sp = await SharedPreferences.getInstance();
+    await sp.remove(_draftKey);
+  }
 
   static const _timeLimits = [
     (null, '不限时'),
@@ -65,6 +120,7 @@ class _PublishTaskPageState extends ConsumerState<PublishTaskPage> {
             timeLimitHours: _timeLimitHours,
             description: _note.text.trim().isEmpty ? null : _note.text.trim(),
           );
+      await _clearDraft();
       ref.invalidate(tasksProvider);
       ref.invalidate(walletProvider);
       ref.invalidate(bothWalletsProvider);
@@ -210,6 +266,26 @@ class _PublishTaskPageState extends ConsumerState<PublishTaskPage> {
                 const Text('给 TA 一个小任务', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AppColors.text)),
                 const SizedBox(height: 3),
                 const Text('TA 做完后，由我确认，星星才会到账。', style: AppText.caption),
+                if (_restored) ...[
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: AppColors.soft,
+                      borderRadius: BorderRadius.circular(AppRadius.tag),
+                      border: Border.all(color: AppColors.ink, width: AppStroke.thin),
+                    ),
+                    child: const Row(
+                      children: [
+                        AppIcon(AppIcons.info, size: 14, color: AppColors.ink),
+                        SizedBox(width: 6),
+                        Expanded(
+                          child: Text('已恢复上次保存的草稿', style: AppText.caption),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 14),
 
                 // 常用胶囊
@@ -473,7 +549,7 @@ class _PublishTaskPageState extends ConsumerState<PublishTaskPage> {
                   Expanded(
                     flex: 2,
                     child: OutlinedButton(
-                      onPressed: () => popOrHome(context),
+                      onPressed: _busy ? null : _saveDraft,
                       child: const Text('存草稿'),
                     ),
                   ),
