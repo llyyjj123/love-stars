@@ -171,6 +171,15 @@ class _NoopStore extends TokenStore {
   Future<void> clear() async {}
 }
 
+class _EmptyStore extends TokenStore {
+  @override
+  Future<String?> read() async => null;
+  @override
+  Future<void> write(String token) async {}
+  @override
+  Future<void> clear() async {}
+}
+
 /// 直接给一个已登录的会话，省掉 bootstrap 网络往返。
 /// 详情页要靠 myId 判断「我是执行人还是发布人」，没会话会把角色算反。
 class _FakeSession extends SessionNotifier {
@@ -286,6 +295,22 @@ void main() {
       expect(box.height, closeTo(colWidth + 86, 2.0),
           reason: '尺寸 $size 下卡片高度应随列宽变化');
     }
+  });
+
+  testWidgets('启动恢复：未登录时从启动页离开并进入登录页，不停在「正在回家」', (tester) async {
+    // 回归测试：routerProvider 的 refreshListenable 初值曾经写成 'out'，
+    // 启动 loading→未登录 都是 'out'，key 不变不会通知路由，页面永远停在 /boot。
+    final api = FakeApi('user-a');
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        apiClientProvider.overrideWithValue(api),
+        tokenStoreProvider.overrideWithValue(_EmptyStore()),
+      ],
+      child: const LoveStarsApp(),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('正在回家…'), findsNothing, reason: '不能卡在启动页');
+    expect(find.text('进入我们的小家'), findsOneWidget, reason: '未登录应进入登录页');
   });
 
   testWidgets('实时连接断开显示重连横幅，恢复后消失', (tester) async {

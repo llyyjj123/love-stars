@@ -24,7 +24,10 @@ import '../../features/tasks/task_detail_page.dart';
 import '../../features/tasks/tasks_page.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
-  final notifier = ValueNotifier<String>('out');
+  // 初始值必须是空串：首帧重定向会先按「恢复中」把页面送到 /boot，
+  // 若初始就写成 'out'，bootstrap 完成后进入未登录态时 key 仍是 'out'，
+  // refreshListenable 不会通知，路由永远停在 /boot（表现为卡在「正在回家…」）。
+  final notifier = ValueNotifier<String>('');
   String stateKeyOf(AsyncValue<Session> s) => s.isLoading
       ? 'loading'
       : s.hasError
