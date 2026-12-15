@@ -525,19 +525,44 @@ class _RedeemableTab extends ConsumerWidget {
                 // 积压提示
                 Consumer(
                   builder: (ctx2, ref2, _) {
-                    final inbox = ref2.watch(inboxRedemptionsProvider).value ?? [];
-                    if (inbox.isEmpty) return const SizedBox.shrink();
+                    final inbox = ref2.watch(inboxRedemptionsProvider).hasValue
+                        ? ref2.watch(inboxRedemptionsProvider).value ?? []
+                        : <Redemption>[];
+                    final walletAsync = ref2.watch(bothWalletsProvider);
+                    final wallet = walletAsync.hasValue ? walletAsync.value : null;
+                    final partnerPending = (wallet?['partnerPending'] as num?)?.toInt() ?? 0;
+                    if (inbox.isEmpty && partnerPending == 0) return const SizedBox.shrink();
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 10),
-                      child: Row(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const AppIcon(AppIcons.infoOutline, size: 14, color: AppColors.primary),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            // inbox = fulfillBy 是我的兑换单，也就是「我欠 TA 的」
-                            child: Text('你还有 ${inbox.length} 件没兑现，记得抽空给 TA 补上。',
-                                style: const TextStyle(fontSize: 11, color: AppColors.text2)),
-                          ),
+                          if (inbox.isNotEmpty)
+                            Row(
+                              children: [
+                                const AppIcon(AppIcons.infoOutline, size: 14, color: AppColors.primary),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  // inbox = fulfillBy 是我的兑换单，也就是「我欠 TA 的」
+                                  child: Text('你还有 ${inbox.length} 件没兑现，记得抽空给 TA 补上。',
+                                      style: const TextStyle(fontSize: 11, color: AppColors.text2)),
+                                ),
+                              ],
+                            ),
+                          if (partnerPending > 0) ...[
+                            if (inbox.isNotEmpty) const SizedBox(height: 4),
+                            Row(
+                              children: [
+                                const AppIcon(AppIcons.heart, size: 12, color: AppColors.coral),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  // partnerPending = 对方作为兑现方、还没兑现的
+                                  child: Text('TA 还有 $partnerPending 件没兑现，换之前想一想 TA 的负担。',
+                                      style: const TextStyle(fontSize: 11, color: AppColors.text2)),
+                                ),
+                              ],
+                            ),
+                          ],
                         ],
                       ),
                     );

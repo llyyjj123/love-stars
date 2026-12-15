@@ -15,6 +15,9 @@ import 'package:love_stars/features/gifts/notes_page.dart';
 import 'package:love_stars/features/tasks/task_detail_page.dart';
 import 'package:love_stars/features/items/item_art.dart';
 import 'package:love_stars/features/items/items_page.dart';
+import 'package:love_stars/features/profile/profile_page.dart';
+import 'package:love_stars/features/profile/memories_page.dart';
+import 'package:love_stars/core/couple.dart';
 import 'package:love_stars/widgets/app_card.dart';
 import 'package:love_stars/main.dart';
 
@@ -115,6 +118,26 @@ class FakeApi extends ApiClient {
 
   @override
   Future<Map<String, dynamic>> checkInState() async => checkinState ?? {'currentStreak': 0, 'lastDateKey': null, 'today': '2026-11-26'};
+
+  Map<String, dynamic> weeklySummaryData = {
+    'weekStart': '2026-11-23',
+    'earned': 3,
+    'spent': 1,
+    'tasksDone': 2,
+    'redemptions': 1,
+    'pendingInbox': 0,
+  };
+
+  @override
+  Future<Map<String, dynamic>> weeklySummary() async => weeklySummaryData;
+
+  List<Memorial> memoryList = [];
+
+  @override
+  Future<List<Memorial>> memories({int limit = 100}) async => memoryList;
+
+  @override
+  Future<Map<String, dynamic>> setTogetherSince(String date) async => {'togetherSince': date};
 }
 
 class _NoopStore extends TokenStore {
@@ -624,5 +647,81 @@ void main() {
 
     expect(find.text('我们的小确幸'), findsOneWidget);
     expect(find.text('我们的小任务'), findsNothing);
+  });
+
+  // ---------- 扩展功能 ----------
+
+  testWidgets('我的页显示本周小结数字', (tester) async {
+    tester.view.physicalSize = const Size(1200, 2600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final api = FakeApi('user-a');
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        apiClientProvider.overrideWithValue(api),
+        sessionProvider.overrideWith((ref) => _FakeSession(
+              api,
+              ref.watch(tokenStoreProvider),
+              ref,
+              Session(
+                user: User(id: 'user-a', username: 'a', displayName: '杰'),
+                partner: User(id: 'user-b', username: 'b', displayName: '媛'),
+              ),
+            )),
+        bothWalletsProvider.overrideWith((ref) async => {'mine': 20, 'partner': 30, 'weekGain': 3, 'partnerPending': 2}),
+        myRedemptionsProvider.overrideWith((ref) async => <Redemption>[]),
+        daysTogetherProvider.overrideWith((ref) async => 100),
+        togetherSinceProvider.overrideWith((ref) async => '2026-01-01'),
+      ],
+      child: MaterialApp(theme: buildTheme(), home: const ProfilePage()),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('本周小结'), findsOneWidget);
+    expect(find.text('赚了'), findsOneWidget);
+    expect(find.text('花了'), findsOneWidget);
+    expect(find.text('+3'), findsWidgets);
+    expect(find.text('在一起 100 天啦'), findsOneWidget, reason: '里程碑应显示');
+  });
+
+  testWidgets('回忆相册：空态与照片网格', (tester) async {
+    tester.view.physicalSize = const Size(1200, 2000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final api = FakeApi('user-a');
+    await tester.pumpWidget(harness(const MemoriesPage(), api));
+    await tester.pumpAndSettle();
+    expect(find.text('相册还是空的'), findsOneWidget);
+  });
+
+  testWidgets('回忆相册：显示照片网格', (tester) async {
+    tester.view.physicalSize = const Size(1200, 2000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final api = FakeApi('user-a')
+      ..memoryList = [
+        Memorial(kind: 'redemption', id: 'r1', photoUrl: 'http://test/a.jpg', title: '一个拥抱', note: '抱抱', at: DateTime(2026, 11, 20), by: 'user-b', byName: '媛'),
+        Memorial(kind: 'task', id: 't1', photoUrl: 'http://test/b.jpg', title: '洗碗', at: DateTime(2026, 11, 21), by: 'user-a', byName: '杰'),
+      ];
+    await tester.pumpWidget(harness(const MemoriesPage(), api));
+    await tester.pumpAndSettle();
+    expect(find.text('一个拥抱'), findsOneWidget);
+    expect(find.text('洗碗'), findsOneWidget);
+  });
+
+  testWidgets('里程碑文案只在特别的日子出现', (tester) async {
+    expect(milestoneText(99), isNull);
+    expect(milestoneText(100), '在一起 100 天啦');
+    expect(milestoneText(200), '在一起 200 天啦');
+    expect(milestoneText(365), '一周年快乐');
+    expect(milestoneText(730), '在一起 2 周年啦');
+    expect(milestoneText(520), '在一起 520 天啦');
+    expect(milestoneText(1000), '在一起 1000 天啦');
+    expect(milestoneText(42), isNull);
   });
 }

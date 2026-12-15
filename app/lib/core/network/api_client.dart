@@ -94,6 +94,25 @@ class ApiClient {
 
   Future<Map<String, dynamic>> me() => _unwrap(() => _dio.get('/me'));
 
+  /// 修改纪念日（YYYY-MM-DD）
+  Future<Map<String, dynamic>> setTogetherSince(String date) => _unwrap(
+        () => _dio.put('/me/together-since', data: {'date': date}),
+      );
+
+  /// 本周小结（只读）
+  Future<Map<String, dynamic>> weeklySummary() =>
+      _unwrap(() => _dio.get('/weekly-summary'));
+
+  /// 回忆相册：兑现照片 + 任务提交照片，按时间倒序
+  Future<List<Memorial>> memories({int limit = 100}) async {
+    final list = await _unwrap<List<dynamic>>(
+      () => _dio.get('/memories', queryParameters: {'limit': limit}),
+    );
+    return list
+        .map((e) => Memorial.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
   // ---------- 钱包 ----------
   Future<Wallet> wallet() async => Wallet.fromJson(await _unwrap(() => _dio.get('/wallet')));
   Future<Map<String, dynamic>> wallets() => _unwrap(() => _dio.get('/wallets'));

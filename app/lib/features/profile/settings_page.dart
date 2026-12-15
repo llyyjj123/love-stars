@@ -4,6 +4,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../core/couple.dart';
+import '../../core/network/api_client.dart';
 import '../../core/nav.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/providers/providers.dart';
@@ -19,6 +20,54 @@ class SettingsPage extends ConsumerWidget {
   String _daysTogetherLabel(WidgetRef ref) {
     final days = ref.watch(daysTogetherProvider).value ?? 0;
     return days > 0 ? '$days 天' : '还没设置';
+  }
+
+  String _sinceLabel(WidgetRef ref) {
+    final since = ref.watch(togetherSinceProvider).value;
+    final days = ref.watch(daysTogetherProvider).value ?? 0;
+    if (since == null || since.isEmpty) return '还没设置';
+    return days > 0 ? '$since · $days 天' : since;
+  }
+
+  /// 点「我们在一起」→ 选日期 → 存到服务端 AppConfig
+  Future<void> _pickTogetherSince(BuildContext context, WidgetRef ref) async {
+    final current = ref.read(togetherSinceProvider).value;
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    var initial = today;
+    if (current != null && current.isNotEmpty) {
+      final parsed = DateTime.tryParse(current);
+      if (parsed != null && !parsed.isAfter(today)) initial = parsed;
+    }
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: DateTime(2010, 1, 1),
+      lastDate: today,
+      helpText: '选择我们在一起的日子',
+      cancelText: '取消',
+      confirmText: '确定',
+    );
+    if (picked == null) return;
+    final date = '${picked.year.toString().padLeft(4, '0')}-'
+        '${picked.month.toString().padLeft(2, '0')}-'
+        '${picked.day.toString().padLeft(2, '0')}';
+    try {
+      await ref.read(apiClientProvider).setTogetherSince(date);
+      ref.invalidate(togetherSinceProvider);
+      ref.invalidate(daysTogetherProvider);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('纪念日已更新')),
+        );
+      }
+    } on ApiException catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('没保存成功：${e.message}')),
+        );
+      }
+    }
   }
 
   @override
@@ -86,7 +135,8 @@ class SettingsPage extends ConsumerWidget {
                           session?.partner?.displayName ?? 'TA'),
                       const Divider(height: 20, color: AppColors.soft),
                       _row(AppIcons.calendar, '我们在一起',
-                          _daysTogetherLabel(ref)),
+                          _sinceLabel(ref),
+                          onTap: () => _pickTogetherSince(context, ref)),
                       const Divider(height: 20, color: AppColors.soft),
                       _row(AppIcons.lock, '绑定状态', '已绑定'),
                     ],
@@ -147,8 +197,8 @@ class SettingsPage extends ConsumerWidget {
     );
   }
 
-  Widget _row(String icon, String label, String value) {
-    return Row(
+  Widget _row(String icon, String label, String value, {VoidCallback? onTap}) {
+    final row = Row(
       children: [
         Container(
           width: 28,
@@ -173,8 +223,17 @@ class SettingsPage extends ConsumerWidget {
             overflow: TextOverflow.ellipsis,
           ),
         ),
+        if (onTap != null) ...[
+          const SizedBox(width: 4),
+          const AppIcon(AppIcons.chevronRight, size: 14, color: AppColors.text3),
+        ],
       ],
     );
+    if (onTap == null) return row;
+    return InkWell(onTap: onTap, child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: row,
+    ));
   }
 
 }

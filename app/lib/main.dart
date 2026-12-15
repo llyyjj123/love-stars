@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/couple.dart';
 import 'core/network/realtime_service.dart';
@@ -74,8 +75,11 @@ class _LoveStarsAppState extends ConsumerState<LoveStarsApp> with WidgetsBinding
     ref.invalidate(giftsReceivedProvider);
     ref.invalidate(itemsProvider);
     ref.invalidate(daysTogetherProvider);
+    ref.invalidate(togetherSinceProvider);
     ref.invalidate(fulfilledRedemptionsProvider);
     ref.invalidate(redemptionByIdProvider);
+    ref.invalidate(weeklySummaryProvider);
+    ref.invalidate(memoriesProvider);
   }
 
   @override
@@ -107,6 +111,14 @@ class _LoveStarsAppState extends ConsumerState<LoveStarsApp> with WidgetsBinding
       title: '我们的小家',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
+      // 中文日期选择器等 Material 文案
+      locale: const Locale('zh', 'CN'),
+      supportedLocales: const [Locale('zh', 'CN')],
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
       routerConfig: router,
     );
   }

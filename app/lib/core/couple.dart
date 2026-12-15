@@ -20,8 +20,35 @@ int daysTogetherFrom(String? since) {
   return days < 0 ? 0 : days + 1;
 }
 
+/// 纪念日原始值（YYYY-MM-DD），来自 `/me` 的 togetherSince。
+final togetherSinceProvider = FutureProvider<String?>((ref) async {
+  final me = await ref.watch(apiClientProvider).me();
+  return me['togetherSince'] as String?;
+});
+
 /// 当前会话的「在一起天数」。
 final daysTogetherProvider = FutureProvider<int>((ref) async {
-  final me = await ref.watch(apiClientProvider).me();
-  return daysTogetherFrom(me['togetherSince'] as String?);
+  final since = await ref.watch(togetherSinceProvider.future);
+  return daysTogetherFrom(since);
 });
+
+/// 里程碑：第 100 / 200 / 365 / 520 / 1000 天与每个周年（365 的整数倍）。
+/// 返回 null 表示不是特别的日子。
+String? milestoneText(int days) {
+  if (days <= 0) return null;
+  switch (days) {
+    case 100:
+      return '在一起 100 天啦';
+    case 200:
+      return '在一起 200 天啦';
+    case 520:
+      return '在一起 520 天啦';
+    case 1000:
+      return '在一起 1000 天啦';
+  }
+  if (days % 365 == 0) {
+    final years = days ~/ 365;
+    return years == 1 ? '一周年快乐' : '在一起 $years 周年啦';
+  }
+  return null;
+}

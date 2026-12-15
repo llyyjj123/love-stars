@@ -69,6 +69,8 @@ class SessionNotifier extends StateNotifier<AsyncValue<Session>> {
     ref.invalidate(inboxRedemptionsProvider);
     ref.invalidate(fulfilledRedemptionsProvider);
     ref.invalidate(redemptionByIdProvider);
+    ref.invalidate(weeklySummaryProvider);
+    ref.invalidate(memoriesProvider);
     ref.invalidate(ledgerPageProvider);
     ref.invalidate(systemTaskProvider);
     ref.invalidate(taskByIdProvider);
@@ -250,4 +252,13 @@ final fulfilledRedemptionsProvider = FutureProvider<List<Redemption>>((ref) asyn
 final redemptionByIdProvider =
     FutureProvider.autoDispose.family<Redemption, String>((ref, id) async {
   return ref.watch(apiClientProvider).redemptionById(id);
+});
+
+// ---------- 扩展功能：本周小结 / 回忆相册 ----------
+final weeklySummaryProvider = FutureProvider<Map<String, dynamic>>((ref) async {
+  return ref.watch(apiClientProvider).weeklySummary();
+});
+
+final memoriesProvider = FutureProvider.autoDispose<List<Memorial>>((ref) async {
+  return ref.watch(apiClientProvider).memories();
 });

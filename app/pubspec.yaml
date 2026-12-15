@@ -9,6 +9,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
   cupertino_icons: ^1.0.8
 
   # 状态管理
@@ -29,8 +31,8 @@ dependencies:
   # 图片选择与压缩
   image_picker: ^1.1.2
 
-  # 格式化
-  intl: ^0.19.0
+  # 格式化（flutter_localizations 要求 ^0.20.3）
+  intl: ^0.20.3
 
   # 读取真实版本号（关于页显示用）
   package_info_plus: ^8.1.1
