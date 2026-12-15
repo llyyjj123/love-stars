@@ -40,7 +40,20 @@ class ApiClient {
         }
         handler.next(options);
       },
-      onError: (e, handler) {
+      onResponse: (res, handler) async {
+        // 滑动续期：服务端在剩余有效期不足一半时通过 x-access-token 下发新令牌
+        final renewed = res.headers.value('x-access-token');
+        if (renewed != null && renewed.isNotEmpty) {
+          await _tokenStore.write(renewed);
+        }
+        handler.next(res);
+      },
+      onError: (e, handler) async {
+        // 即使请求失败，只要响应头带续期令牌也先保存
+        final renewed = e.response?.headers.value('x-access-token');
+        if (renewed != null && renewed.isNotEmpty) {
+          await _tokenStore.write(renewed);
+        }
         if (e.response?.statusCode == 401) {
           _tokenStore.clear();
           onUnauthorized?.call();
@@ -183,6 +196,12 @@ class ApiClient {
       () => _dio.get('/redemptions', queryParameters: {'scope': scope}),
     );
     return list.map((e) => Redemption.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  /// 单条兑换详情（深链 / 刷新用）
+  Future<Redemption> redemptionById(String id) async {
+    final j = await _unwrap<Map<String, dynamic>>(() => _dio.get('/redemptions/$id'));
+    return Redemption.fromJson(j);
   }
 
   Future<Redemption> fulfill({

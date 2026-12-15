@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'core/couple.dart';
 import 'core/network/realtime_service.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
@@ -35,7 +36,8 @@ class _LoveStarsAppState extends ConsumerState<LoveStarsApp> with WidgetsBinding
     // 否则界面会停在切走那一刻的旧状态（看不到对方提交、没有确认按钮）。
     WidgetsBinding.instance.addObserver(this);
 
-    // 启动时尝试恢复会话，成功后连 WebSocket
+    // 启动时尝试恢复会话，成功后连 WebSocket。
+    // bootstrap 内部区分了 401（清 token 去登录）和网络错误（保留 token 去离线页）。
     Future.microtask(() async {
       if (!mounted) return;
       await ref.read(sessionProvider.notifier).bootstrap();
@@ -70,6 +72,10 @@ class _LoveStarsAppState extends ConsumerState<LoveStarsApp> with WidgetsBinding
     ref.invalidate(inboxRedemptionsProvider);
     ref.invalidate(giftsSentProvider);
     ref.invalidate(giftsReceivedProvider);
+    ref.invalidate(itemsProvider);
+    ref.invalidate(daysTogetherProvider);
+    ref.invalidate(fulfilledRedemptionsProvider);
+    ref.invalidate(redemptionByIdProvider);
   }
 
   @override
@@ -85,6 +91,7 @@ class _LoveStarsAppState extends ConsumerState<LoveStarsApp> with WidgetsBinding
     //   Riverpod 2.6 起在 initState 里调用会直接抛
     //   "ref.listen can only be used within the build method of a ConsumerWidget"。
     ref.listen<AsyncValue<Session>>(sessionProvider, (prev, next) {
+      // 只有「明确的登录态变化」才连/断 WebSocket；loading/error 不误判为登出
       final logged = next.hasValue && next.value!.isLoggedIn;
       final wasLogged = prev?.hasValue == true && prev!.value!.isLoggedIn;
       if (logged && !wasLogged) {

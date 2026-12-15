@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../data/providers/providers.dart';
 import '../../features/auth/login_page.dart';
+import '../../features/auth/boot_page.dart';
 import '../../features/gifts/gift_page.dart';
 import '../../features/gifts/gift_success_page.dart';
 import '../../features/gifts/notes_page.dart';
@@ -22,24 +23,53 @@ import '../../features/tasks/task_detail_page.dart';
 import '../../features/tasks/tasks_page.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
-  final notifier = ValueNotifier<bool>(false);
+  final notifier = ValueNotifier<String>('out');
+  String stateKeyOf(AsyncValue<Session> s) => s.isLoading
+      ? 'loading'
+      : s.hasError
+          ? 'error'
+          : (s.hasValue && s.value!.isLoggedIn) ? 'in' : 'out';
   ref.listen(sessionProvider, (prev, next) {
-    final logged = next.hasValue && next.value!.isLoggedIn;
-    if (notifier.value != logged) notifier.value = logged;
+    // 登录态或 loading/error 状态变化都要通知路由重新判断
+    final key = stateKeyOf(next);
+    if (notifier.value != key) notifier.value = key;
   });
 
   return GoRouter(
     initialLocation: '/',
     refreshListenable: notifier,
     redirect: (context, state) {
-      final logged = ref.read(sessionProvider).hasValue && ref.read(sessionProvider).value!.isLoggedIn;
-      final goingToLogin = state.matchedLocation == '/login';
+      final session = ref.read(sessionProvider);
+      final here = state.matchedLocation;
+      final goingToLogin = here == '/login';
+      final goingToOffline = here == '/offline';
+      final goingToBoot = here == '/boot';
+
+      // 启动恢复中：先停在启动页，避免闪一下登录页。
+      // 登录提交时的 loading 不算启动恢复，不能把人送去 /boot。
+      final restoring = ref.read(sessionProvider.notifier).restoring;
+      if (session.isLoading && restoring) {
+        // 离线页重试时保持原地（页面自己有「重试中」状态）
+        if (goingToOffline || goingToBoot) return null;
+        return '/boot';
+      }
+
+      // 启动时网络/服务端错误：保留 token，展示离线重试页。
+      // 登录失败（error 也一样）不能跳离线页，要让登录页自己显示错误。
+      final startupFailed = ref.read(sessionProvider.notifier).startupFailed;
+      if (session.hasError && startupFailed) {
+        return goingToOffline ? null : '/offline';
+      }
+
+      final logged = session.hasValue && session.value!.isLoggedIn;
       if (!logged && !goingToLogin) return '/login';
-      if (logged && goingToLogin) return '/';
+      if (logged && (goingToLogin || goingToOffline || goingToBoot)) return '/';
       return null;
     },
     routes: [
       GoRoute(path: '/login', builder: (_, __) => const LoginPage()),
+      GoRoute(path: '/boot', builder: (_, __) => const BootPage()),
+      GoRoute(path: '/offline', builder: (_, __) => const OfflinePage()),
 
       // 带底部 Tab 的主框架
       ShellRoute(

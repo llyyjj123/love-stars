@@ -7,6 +7,8 @@ import { createWorld, LedgerStore, Ledger } from './ledger';
 /** 统一响应：{ ok, data } 或 { ok:false, error:{code,message}, traceId } */
 function send(res: ServerResponse, status: number, body: unknown) {
   const json = JSON.stringify(body);
+  res.setHeader('access-control-allow-origin', '*');
+  res.setHeader('access-control-expose-headers', 'x-access-token');
   res.writeHead(status, { 'content-type': 'application/json; charset=utf-8' });
   res.end(json);
 }
@@ -77,7 +79,8 @@ export function buildServer(opts: ServerOptions) {
   const itemsMap = new Map(opts.items.map((i) => [i.id, i]));
   const redemptions = new RedemptionService(ledger, itemsMap);
 
-  const tokens = new TokenService(opts.jwtSecret, 2 * 3600_000);
+  const TOKEN_TTL_MS = 7 * 24 * 3600_000;
+  const tokens = new TokenService(opts.jwtSecret, TOKEN_TTL_MS);
   const guard = new LoginGuard();
   const idem = new IdempotencyStore();
 
@@ -94,12 +97,16 @@ export function buildServer(opts: ServerOptions) {
     ledger.mint(u.id, OPENING, 'opening', 'init:' + u.id, '开户礼');
   }
 
-  function auth(req: IncomingMessage): { id: string } {
+  function auth(req: IncomingMessage, res: ServerResponse): { id: string } {
     const h = req.headers.authorization ?? '';
     const m = /^Bearer (.+)$/.exec(h);
     if (!m) throw new AuthError('AUTH_REQUIRED', 'missing token');
     const v = tokens.verify(m[1]);
     if (!v) throw new AuthError('AUTH_TOKEN_EXPIRED', 'invalid or expired token');
+    // 滑动续期：剩余不足一半时在响应头下发新令牌
+    if (v.exp - Date.now() < TOKEN_TTL_MS / 2) {
+      res.setHeader('x-access-token', tokens.issue(v.userId));
+    }
     return { id: v.userId };
   }
 
@@ -134,7 +141,7 @@ export function buildServer(opts: ServerOptions) {
       }
 
       // ---------- 需要登录 ----------
-      const me = auth(req);
+      const me = auth(req, res);
 
       if (path === '/me' && method === 'GET') {
         return ok(res, {
@@ -239,8 +246,24 @@ export function buildServer(opts: ServerOptions) {
       }
       if (path === '/redemptions' && method === 'GET') {
         const scope = url.searchParams.get('scope') ?? 'mine';
-        const list = scope === 'inbox' ? redemptions.pendingFor(me.id) : redemptions.mineFor(me.id);
+        const list = scope === 'inbox'
+          ? redemptions.pendingFor(me.id)
+          : scope === 'fulfilled'
+            ? redemptions.fulfilledBy(me.id)
+            : redemptions.mineFor(me.id);
         return ok(res, list);
+      }
+      const rdGet = /^\/redemptions\/([^/]+)$/.exec(path);
+      if (rdGet && method === 'GET') {
+        const r = redemptions.get(rdGet[1]);
+        if (r.redeemerId !== me.id && r.fulfillBy !== me.id) {
+          throw new AppError('REDEMPTION_NOT_ALLOWED');
+        }
+        return ok(res, {
+          ...r,
+          lastNudgedAt: redemptions.lastNudgedAt(rdGet[1]),
+          canNudge: redemptions.canNudge(rdGet[1], me.id),
+        });
       }
       const rdAction = /^\/redemptions\/([^/]+)\/(fulfill|nudge)$/.exec(path);
       if (rdAction && method === 'POST') {

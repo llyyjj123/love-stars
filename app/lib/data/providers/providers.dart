@@ -44,7 +44,15 @@ class SessionNotifier extends StateNotifier<AsyncValue<Session>> {
   final ApiClient api;
   final TokenStore tokens;
   final Ref ref;
-  SessionNotifier(this.api, this.tokens, this.ref) : super(const AsyncValue.data(Session()));
+
+  /// 是否正在启动恢复会话（用于区分「启动加载」和「登录提交中」）
+  bool restoring = true;
+
+  /// 启动恢复会话时因网络/服务端错误失败（区别于登录失败，不能把人送去离线页）
+  bool startupFailed = false;
+
+  SessionNotifier(this.api, this.tokens, this.ref)
+      : super(const AsyncValue.loading());
 
   /// 登录态变化时，把所有跟账号相关的缓存全部作废
   ///
@@ -59,6 +67,8 @@ class SessionNotifier extends StateNotifier<AsyncValue<Session>> {
     ref.invalidate(itemsProvider);
     ref.invalidate(myRedemptionsProvider);
     ref.invalidate(inboxRedemptionsProvider);
+    ref.invalidate(fulfilledRedemptionsProvider);
+    ref.invalidate(redemptionByIdProvider);
     ref.invalidate(ledgerPageProvider);
     ref.invalidate(systemTaskProvider);
     ref.invalidate(taskByIdProvider);
@@ -72,22 +82,54 @@ class SessionNotifier extends StateNotifier<AsyncValue<Session>> {
     state = const AsyncValue.data(Session());
   }
 
+  /// 启动恢复会话。
+  ///
+  /// - 没有 token：直接进入未登录态（路由去登录页）；
+  /// - /me 返回 401 / 令牌过期：清除 token，进入未登录态；
+  /// - 网络错误 / 服务端 5xx：保留 token，进入 error 态，由路由展示离线重试页。
   Future<void> bootstrap() async {
-    final token = await tokens.read();
-    if (token == null) return;
+    restoring = true;
+    startupFailed = false;
+    state = const AsyncValue.loading();
     try {
-      final j = await api.me();
-      state = AsyncValue.data(Session(
-        user: User.fromJson(j['user'] as Map<String, dynamic>),
-        partner: User.fromJson(j['partner'] as Map<String, dynamic>),
-      ));
-    } catch (_) {
-      await tokens.clear();
-      state = const AsyncValue.data(Session());
+      final token = await tokens.read();
+      if (token == null) {
+        state = const AsyncValue.data(Session());
+        return;
+      }
+      try {
+        final j = await api.me();
+        state = AsyncValue.data(Session(
+          user: User.fromJson(j['user'] as Map<String, dynamic>),
+          partner: User.fromJson(j['partner'] as Map<String, dynamic>),
+        ));
+      } on ApiException catch (e, st) {
+        final unauthorized = e.statusCode == 401 ||
+            e.code == 'AUTH_REQUIRED' ||
+            e.code == 'AUTH_TOKEN_EXPIRED';
+        if (unauthorized) {
+          await tokens.clear();
+          state = const AsyncValue.data(Session());
+        } else {
+          // 网络/服务端错误：不清 token，展示离线重试页
+          startupFailed = true;
+          state = AsyncValue.error(e, st);
+        }
+      } catch (e, st) {
+        startupFailed = true;
+        state = AsyncValue.error(e, st);
+      }
+    } catch (e, st) {
+      startupFailed = true;
+      state = AsyncValue.error(e, st);
+    } finally {
+      restoring = false;
     }
   }
 
   Future<void> login(String username, String password) async {
+    restoring = false;
+    startupFailed = false;
     state = const AsyncValue.loading();
     try {
       final j = await api.login(username, password);
@@ -110,6 +152,7 @@ class SessionNotifier extends StateNotifier<AsyncValue<Session>> {
   }
 
   Future<void> logout() async {
+    restoring = false;
     await tokens.clear();
     _invalidateAll();
     state = const AsyncValue.data(Session());
@@ -196,4 +239,15 @@ final myRedemptionsProvider = FutureProvider<List<Redemption>>((ref) async {
 
 final inboxRedemptionsProvider = FutureProvider<List<Redemption>>((ref) async {
   return ref.watch(apiClientProvider).redemptions(scope: 'inbox');
+});
+
+/// 兑现方视角：我已经兑现过的记录
+final fulfilledRedemptionsProvider = FutureProvider<List<Redemption>>((ref) async {
+  return ref.watch(apiClientProvider).redemptions(scope: 'fulfilled');
+});
+
+/// 单条兑换详情：深链/刷新时也能拿到；离开页面即销毁
+final redemptionByIdProvider =
+    FutureProvider.autoDispose.family<Redemption, String>((ref, id) async {
+  return ref.watch(apiClientProvider).redemptionById(id);
 });

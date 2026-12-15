@@ -24,6 +24,11 @@ export function verifyPassword(plain: string, stored: string): boolean {
 export class TokenService {
   constructor(private secret: string, private ttlMs: number) {}
 
+  /** 令牌有效期（毫秒），滑动续期判断用 */
+  get ttl(): number {
+    return this.ttlMs;
+  }
+
   issue(userId: string, now = Date.now()): string {
     const exp = now + this.ttlMs;
     const payload = userId + '.' + exp;

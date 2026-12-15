@@ -17,6 +17,7 @@ function cors(res: ServerResponse) {
   res.setHeader('access-control-allow-origin', '*');
   res.setHeader('access-control-allow-methods', 'GET,POST,PATCH,DELETE,OPTIONS');
   res.setHeader('access-control-allow-headers', 'content-type,authorization,idempotency-key');
+  res.setHeader('access-control-expose-headers', 'x-access-token');
   res.setHeader('access-control-max-age', '86400');
 }
 
@@ -77,7 +78,9 @@ function readRawBody(req: IncomingMessage, maxBytes: number): Promise<Buffer> {
 const PORT = Number(process.env.PORT ?? 3000);
 const SECRET = process.env.JWT_SECRET ?? 'dev-secret-change-me';
 const svc = new PrismaService(prisma);
-const tokens = new TokenService(SECRET, 2 * 3600_000);
+// 令牌 7 天有效；剩余不足一半时服务端在响应头 x-access-token 下发新令牌（滑动续期）。
+const TOKEN_TTL_MS = 7 * 24 * 3600_000;
+const tokens = new TokenService(SECRET, TOKEN_TTL_MS);
 const guard = new LoginGuard();
 const idem = new IdempotencyStore();
 const hub = new RealtimeHub(tokens);
@@ -216,6 +219,10 @@ const server = createServer(async (req, res) => {
     const v = tokens.verify(m[1]);
     if (!v) throw Object.assign(new Error('invalid token'), { code: 'AUTH_TOKEN_EXPIRED' });
     const me = v.userId;
+    // 滑动续期：剩余有效期不足一半时下发新令牌，客户端自动保存，7 天内打开过就不会掉线。
+    if (v.exp - Date.now() < TOKEN_TTL_MS / 2) {
+      res.setHeader('x-access-token', tokens.issue(me));
+    }
 
     if (path === '/me' && method === 'GET') {
       return ok(res, {
@@ -418,8 +425,17 @@ const server = createServer(async (req, res) => {
     }
     if (path === '/redemptions' && method === 'GET') {
       const scope = url.searchParams.get('scope') ?? 'mine';
-      const where = scope === 'inbox' ? { fulfillBy: me, status: 'pending' } : { redeemerId: me };
+      // inbox：对方兑换、等我兑现的（pending）；fulfilled：我已经兑现过的；mine：我兑换的
+      const where = scope === 'inbox'
+        ? { fulfillBy: me, status: 'pending' }
+        : scope === 'fulfilled'
+          ? { fulfillBy: me, status: 'fulfilled' }
+          : { redeemerId: me };
       return ok(res, await prisma.redemption.findMany({ where, orderBy: { createdAt: 'desc' } }));
+    }
+    const rdGet = /^\/redemptions\/([^/]+)$/.exec(path);
+    if (rdGet && method === 'GET') {
+      return ok(res, await svc.redemptionDetail(rdGet[1], me));
     }
     const ra = /^\/redemptions\/([^/]+)\/(fulfill|nudge)$/.exec(path);
     if (ra && method === 'POST') {
@@ -428,7 +444,23 @@ const server = createServer(async (req, res) => {
         const photoUrl = ownPhotoUrl(b.photoUrl);
         return ok(res, await svc.fulfill(ra[1], me, photoUrl, b.note ? String(b.note) : undefined));
       }
-      return ok(res, await svc.nudge(ra[1], me));
+      const r = await svc.nudge(ra[1], me);
+      // 催一催：微信推送 + 实时推送（Outbox 已带 itemName）
+      const rd = await prisma.redemption.findUnique({ where: { id: ra[1] } });
+      if (rd) {
+        notifier.fire(
+          rd.fulfillBy,
+          '催一催：' + rd.itemName,
+          [
+            '**' + rd.itemName + '** × ' + rd.quantity,
+            '',
+            'TA 用 ' + rd.totalStars + ' 星兑换的，还在等你兑现。',
+            '',
+            '打开 App 兑现并上传照片。',
+          ].join('\n'),
+        );
+      }
+      return ok(res, r);
     }
 
     // ---------- 媒体上传 ----------
