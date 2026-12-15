@@ -15,7 +15,7 @@ import { ITEMS, itemRows } from './items';
 /** CORS —— Flutter Web 调试时浏览器会做预检，必须放行 */
 function cors(res: ServerResponse) {
   res.setHeader('access-control-allow-origin', '*');
-  res.setHeader('access-control-allow-methods', 'GET,POST,PATCH,DELETE,OPTIONS');
+  res.setHeader('access-control-allow-methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
   res.setHeader('access-control-allow-headers', 'content-type,authorization,idempotency-key');
   res.setHeader('access-control-expose-headers', 'x-access-token');
   res.setHeader('access-control-max-age', '86400');
