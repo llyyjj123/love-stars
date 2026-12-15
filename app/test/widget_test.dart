@@ -43,6 +43,12 @@ class FakeApi extends ApiClient {
   @override
   Future<Wallet> wallet() async => Wallet(balance: 37, escrowed: 3);
 
+  Map<String, dynamic>? walletsData;
+
+  @override
+  Future<Map<String, dynamic>> wallets() async =>
+      walletsData ?? {'mine': 37, 'partner': 20, 'weekGain': 0, 'partnerPending': 0};
+
   @override
   Future<Map<String, dynamic>> ledger({String? cursor, int limit = 30}) async {
     final page = ledgerPages.isEmpty ? <String, dynamic>{'items': [], 'nextCursor': null} : ledgerPages.removeAt(0);
@@ -648,6 +654,24 @@ void main() {
 
     expect(find.text('我们的小确幸'), findsOneWidget);
     expect(find.text('我们的小任务'), findsNothing);
+  });
+
+  testWidgets('兑换弹层显示 TA 还有 N 件未兑现', (tester) async {
+    tester.view.physicalSize = const Size(1200, 2000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final api = FakeApi('user-a')
+      ..walletsData = {'mine': 37, 'partner': 20, 'weekGain': 0, 'partnerPending': 2}
+      ..itemList = [
+        Item(id: 'hug', name: '一个拥抱', emoji: '🤗', priceStars: 4, status: 'listed', coverUrl: 'hug.jpg'),
+      ];
+    await tester.pumpWidget(harness(const ItemsPage(), api));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('一个拥抱'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('TA 还有 2 件没兑现'), findsOneWidget);
   });
 
   // ---------- 扩展功能 ----------
