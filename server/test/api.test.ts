@@ -201,11 +201,82 @@ test('待我兑现列表 + 催一催限频', async () => {
     assert.equal(inbox.body.data.length, 1);
 
     const id = inbox.body.data[0].id;
+
+    // 兑换详情：兑换人看到 canNudge=true，兑现方看到 canNudge=false
+    const dA = await api(base, '/redemptions/' + id, { token: ta });
+    assert.equal(dA.status, 200);
+    assert.equal(dA.body.data.canNudge, true);
+    assert.equal(dA.body.data.lastNudgedAt, null);
+    const dB = await api(base, '/redemptions/' + id, { token: tb });
+    assert.equal(dB.body.data.canNudge, false);
+
     const n1 = await api(base, '/redemptions/' + id + '/nudge', { method: 'POST', token: ta });
     assert.equal(n1.status, 200);
+    assert.equal(n1.body.data.itemName, '一个拥抱');
     const n2 = await api(base, '/redemptions/' + id + '/nudge', { method: 'POST', token: ta });
     assert.equal(n2.status, 429);
     assert.equal(n2.body.error.code, 'NUDGE_TOO_FREQUENT');
+
+    // 催完之后：canNudge=false、lastNudgedAt 有值
+    const dAfter = await api(base, '/redemptions/' + id, { token: ta });
+    assert.equal(dAfter.body.data.canNudge, false);
+    assert.ok(dAfter.body.data.lastNudgedAt);
+  } finally { close(); }
+});
+
+test('兑换详情：不存在的记录返回 404', async () => {
+  const { base, close } = await start();
+  try {
+    const ta = await login(base, 'a', 'pa');
+    await api(base, '/redemptions', { method: 'POST', token: ta, body: JSON.stringify({ itemId: 'hug', quantity: 1 }) });
+    const r = await api(base, '/redemptions/no-such-id', { token: ta });
+    assert.equal(r.status, 404);
+    assert.equal(r.body.error.code, 'REDEMPTION_NOT_FOUND');
+  } finally { close(); }
+});
+
+test('已兑现列表：兑现方 scope=fulfilled 能看到', async () => {
+  const { base, close } = await start();
+  try {
+    const ta = await login(base, 'a', 'pa');
+    const tb = await login(base, 'b', 'pb');
+    const rd = await api(base, '/redemptions', { method: 'POST', token: ta, body: JSON.stringify({ itemId: 'hug', quantity: 1 }) });
+    const id = rd.body.data.id;
+    await api(base, '/redemptions/' + id + '/fulfill', {
+      method: 'POST', token: tb,
+      body: JSON.stringify({ photoUrl: 'https://cdn/x.jpg', note: '抱一个' }),
+    });
+    const f = await api(base, '/redemptions?scope=fulfilled', { token: tb });
+    assert.equal(f.status, 200);
+    assert.equal(f.body.data.length, 1);
+    assert.equal(f.body.data[0].id, id);
+    assert.equal(f.body.data[0].status, 'fulfilled');
+    // 兑换人看不到兑现方的 fulfilled 列表
+    const f2 = await api(base, '/redemptions?scope=fulfilled', { token: ta });
+    assert.equal(f2.body.data.length, 0);
+  } finally { close(); }
+});
+
+test('滑动续期：剩余不足一半时响应头下发 x-access-token', async () => {
+  const { base, close, app } = await start();
+  try {
+    // 新登录的 token 剩余 7 天，不应立即续期
+    const ta = await login(base, 'a', 'pa');
+    const res = await fetch(base + '/api/v1/wallet', { headers: { authorization: 'Bearer ' + ta } });
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get('x-access-token'), null);
+
+    // 用 TokenService 直接签一个只剩 1 小时的旧令牌（模拟到期前 1 小时）
+    // 需要知道 secret 和 TTL：start() 里固定为 'test-secret' / 7 天
+    const { TokenService } = await import('../src/auth');
+    const short = new TokenService('test-secret', 3600_000).issue('user-a');
+    const res2 = await fetch(base + '/api/v1/wallet', { headers: { authorization: 'Bearer ' + short } });
+    assert.equal(res2.status, 200);
+    assert.ok(res2.headers.get('x-access-token'), '剩余不足一半应下发新令牌');
+    // 新令牌比旧令牌有效期更长
+    const fresh = res2.headers.get('x-access-token')!;
+    const freshVerify = app.tokens.verify(fresh);
+    assert.ok(freshVerify && freshVerify.exp > Date.now() + 6 * 24 * 3600_000);
   } finally { close(); }
 });
 

@@ -318,7 +318,7 @@ export class RedemptionService {
   }
 
   /** 催一催：24 小时一次，不涉及星星 */
-  nudge(redemptionId: string, operatorId: string, now = new Date()): { nextAllowedAt: Date } {
+  nudge(redemptionId: string, operatorId: string, now = new Date()): { nextAllowedAt: Date; itemName: string } {
     const r = this.get(redemptionId);
     if (r.redeemerId !== operatorId) throw new AppError('REDEMPTION_NOT_ALLOWED');
     if (r.status === 'fulfilled') throw new AppError('REDEMPTION_ALREADY_FULFILLED');
@@ -328,7 +328,22 @@ export class RedemptionService {
       throw new AppError('NUDGE_TOO_FREQUENT');
     }
     this.nudges.set(redemptionId, now.getTime());
-    return { nextAllowedAt: new Date(now.getTime() + REDEMPTION.nudgeCooldownMs) };
+    return {
+      nextAllowedAt: new Date(now.getTime() + REDEMPTION.nudgeCooldownMs),
+      itemName: r.itemName,
+    };
+  }
+
+  lastNudgedAt(redemptionId: string): Date | null {
+    const at = this.nudges.get(redemptionId);
+    return at == null ? null : new Date(at);
+  }
+
+  canNudge(redemptionId: string, operatorId: string, now = new Date()): boolean {
+    const r = this.redemptions.get(redemptionId);
+    if (!r || r.redeemerId !== operatorId || r.status !== 'pending') return false;
+    const last = this.nudges.get(redemptionId);
+    return last == null || now.getTime() - last >= REDEMPTION.nudgeCooldownMs;
   }
 
   get(redemptionId: string): Redemption {
@@ -343,5 +358,10 @@ export class RedemptionService {
 
   mineFor(userId: string): Redemption[] {
     return [...this.redemptions.values()].filter((r) => r.redeemerId === userId);
+  }
+
+  /** 我已经兑现过的（兑现方视角的已兑现记录） */
+  fulfilledBy(userId: string): Redemption[] {
+    return [...this.redemptions.values()].filter((r) => r.fulfillBy === userId && r.status === 'fulfilled');
   }
 }

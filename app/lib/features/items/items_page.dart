@@ -26,7 +26,7 @@ class _ItemsPageState extends ConsumerState<ItemsPage> with SingleTickerProvider
   @override
   void initState() {
     super.initState();
-    _tab = TabController(length: 3, vsync: this);
+    _tab = TabController(length: 4, vsync: this);
   }
 
   @override
@@ -59,7 +59,7 @@ class _ItemsPageState extends ConsumerState<ItemsPage> with SingleTickerProvider
                   ),
                 ),
                 GestureDetector(
-                  onTap: () => _tab.animateTo(2),
+                  onTap: () => _tab.animateTo(3),
                   child: const Text(
                     '兑换记录 ›',
                     style: TextStyle(
@@ -158,9 +158,10 @@ class _ItemsPageState extends ConsumerState<ItemsPage> with SingleTickerProvider
                 dividerColor: Colors.transparent,
                 labelColor: AppColors.ink,
                 unselectedLabelColor: AppColors.text2,
+                labelPadding: EdgeInsets.zero,
                 labelStyle:
-                    const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
-                unselectedLabelStyle: const TextStyle(fontSize: 13),
+                    const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                unselectedLabelStyle: const TextStyle(fontSize: 12),
                 tabs: [
                   const Tab(text: '可兑换'),
                   Tab(
@@ -196,6 +197,7 @@ class _ItemsPageState extends ConsumerState<ItemsPage> with SingleTickerProvider
                       ],
                     ),
                   ),
+                  const Tab(text: '已兑现'),
                   const Tab(text: '兑换记录'),
                 ],
               ),
@@ -209,6 +211,7 @@ class _ItemsPageState extends ConsumerState<ItemsPage> with SingleTickerProvider
               children: const [
                 _RedeemableTab(),
                 _InboxTab(),
+                _FulfilledTab(),
                 _RecordsTab(),
               ],
             ),
@@ -249,7 +252,14 @@ class _RedeemableTab extends ConsumerWidget {
             final colWidth = (constraints.maxWidth - 32 - gap) / 2;
             const textArea = 86.0;
 
-            return GridView.builder(
+            return RefreshIndicator(
+              onRefresh: () async {
+                ref.invalidate(itemsProvider);
+                ref.invalidate(walletProvider);
+                await ref.read(itemsProvider.future);
+              },
+              child: GridView.builder(
+              physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 2,
@@ -339,6 +349,7 @@ class _RedeemableTab extends ConsumerWidget {
                   ),
                 );
               },
+            ),
             );
           },
         );
@@ -693,6 +704,113 @@ class _InboxTab extends ConsumerWidget {
     if (d.inHours < 1) return '${d.inMinutes} 分钟';
     if (d.inDays < 1) return '${d.inHours} 小时';
     return '${d.inDays} 天';
+  }
+}
+
+// ---------- 已兑现（兑现方视角） ----------
+class _FulfilledTab extends ConsumerWidget {
+  const _FulfilledTab();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final fulfilled = ref.watch(fulfilledRedemptionsProvider);
+
+    return fulfilled.when(
+      data: (list) {
+        if (list.isEmpty) {
+          return const StateView.empty(
+            title: '还没有已兑现的记录',
+            message: '你兑现过的兑换会留在这里，照片也都在。',
+          );
+        }
+        return RefreshIndicator(
+          onRefresh: () async {
+            ref.invalidate(fulfilledRedemptionsProvider);
+            await ref.read(fulfilledRedemptionsProvider.future);
+          },
+          child: ListView.separated(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+            itemCount: list.length,
+            separatorBuilder: (_, __) => const SizedBox(height: 8),
+            itemBuilder: (context, i) {
+              final r = list[i];
+              return AppCard(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                onTap: () => context.push('/items/redemption/${r.id}'),
+                child: Row(
+                  children: [
+                    if (r.photoUrl != null)
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(AppRadius.btn),
+                        child: Image.network(
+                          r.photoUrl!,
+                          width: 40,
+                          height: 40,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                                color: AppColors.soft,
+                                borderRadius: BorderRadius.circular(AppRadius.btn)),
+                            child: Center(
+                                child: Text(r.itemEmoji ?? '★',
+                                    style: const TextStyle(fontSize: 18))),
+                          ),
+                        ),
+                      )
+                    else
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: AppColors.soft,
+                          borderRadius: BorderRadius.circular(AppRadius.btn),
+                        ),
+                        child: Center(
+                            child: Text(r.itemEmoji ?? '★',
+                                style: const TextStyle(fontSize: 18))),
+                      ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(r.itemName, style: AppText.bodyBold),
+                          const SizedBox(height: 2),
+                          Text(
+                            r.fulfilledAt == null
+                                ? '已兑现'
+                                : '${r.fulfilledAt!.month} 月 ${r.fulfilledAt!.day} 日兑现',
+                            style: AppText.caption,
+                          ),
+                        ],
+                      ),
+                    ),
+                    Text(
+                      '−${r.totalStars} ★',
+                      style: const TextStyle(
+                        fontFamily: AppFont.display,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    const BrutalTag(label: '已兑现', tone: BrutalTagTone.done),
+                  ],
+                ),
+              );
+            },
+          ),
+        );
+      },
+      loading: () => const StateView.loading(),
+      error: (e, _) => StateView.error(
+        message: '已兑现记录没取到，点一下重试',
+        onAction: () => ref.invalidate(fulfilledRedemptionsProvider),
+      ),
+    );
   }
 }
 

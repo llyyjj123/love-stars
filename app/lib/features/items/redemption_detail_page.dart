@@ -3,11 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../core/nav.dart';
+import '../../core/network/api_client.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/models/models.dart';
 import '../../data/providers/providers.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/app_icon.dart';
+import '../../widgets/brutal_button.dart';
 import '../../widgets/brutal_tag.dart';
 import '../../widgets/gradient_scaffold.dart';
 import '../../widgets/nav_back.dart';
@@ -20,46 +22,49 @@ class RedemptionDetailPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final mine = ref.watch(myRedemptionsProvider);
-    final inbox = ref.watch(inboxRedemptionsProvider);
     final myId = ref.watch(sessionProvider).value?.user?.id;
-
-    Redemption? r;
-    bool inMine = false;
-    bool inInbox = false;
-    for (final x in mine.value ?? const <Redemption>[]) {
-      if (x.id == redemptionId) {
-        r = x;
-        inMine = true;
-        break;
-      }
-    }
-    if (r == null) {
-      for (final x in inbox.value ?? const <Redemption>[]) {
-        if (x.id == redemptionId) {
-          r = x;
-          inInbox = true;
-          break;
-        }
-      }
-    }
-
-    // 角色决定文案：我是兑换人 → 「我留的话」/「TA 说」
-    final iAmRedeemer = inMine || (!inInbox && myId != null);
-    final myNoteLabel = iAmRedeemer ? '我留的话' : 'TA 留的话';
-    final theirNoteLabel = iAmRedeemer ? 'TA 说' : '我说';
+    final detail = ref.watch(redemptionByIdProvider(redemptionId));
 
     return GradientScaffold(
       child: Column(
         children: [
           NavHeader(title: '兑换详情', onBack: () => popOrHome(context)),
           Expanded(
-            child: r == null
-                ? const StateView.empty(
+            child: detail.when(
+              loading: () => const StateView.loading(),
+              error: (e, _) {
+                // 404 = 真的不存在；其他（网络/服务端）给出重试
+                final notFound = e is ApiException && e.code == 'REDEMPTION_NOT_FOUND';
+                if (notFound) {
+                  return const StateView.empty(
                     title: '记录不存在',
                     message: '这笔兑换可能已被清理',
-                  )
-                : ListView(
+                  );
+                }
+                return StateView.error(
+                  title: '详情没取到',
+                  message: '网络开小差了，点一下重试',
+                  onAction: () => ref.invalidate(redemptionByIdProvider(redemptionId)),
+                );
+              },
+              data: (r) {
+                // 角色决定文案：我是兑换人 → 「我留的话」/「TA 说」
+                final iAmRedeemer = r.redeemerId == myId ||
+                    (r.redeemerId == null && r.fulfillBy != myId);
+                final myNoteLabel = iAmRedeemer ? '我留的话' : 'TA 留的话';
+                final theirNoteLabel = iAmRedeemer ? 'TA 说' : '我说';
+                return _buildBody(context, ref, r, iAmRedeemer, myNoteLabel, theirNoteLabel);
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBody(BuildContext context, WidgetRef ref, Redemption r,
+      bool iAmRedeemer, String myNoteLabel, String theirNoteLabel) {
+    return ListView(
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
                     children: [
                       // 物品头
@@ -271,16 +276,54 @@ class RedemptionDetailPage extends ConsumerWidget {
                         const SizedBox(height: 12),
                       ],
 
+                      // 催一催：只有兑换人、待兑现时出现；24 小时内按钮置灰
+                      if (iAmRedeemer && r.isPending) ...[
+                        const SizedBox(height: 18),
+                        BrutalButton(
+                          label: _nudgeLabel(r),
+                          icon: Icons.notifications_active_outlined,
+                          onPressed: r.canNudge == false
+                              ? null
+                              : () => _nudge(context, ref, r),
+                        ),
+                      ],
+
                       const SizedBox(height: 16),
                       const Center(
                         child: Text('兑换后星星已销毁，不能退回',
                             style: AppText.caption),
                       ),
                     ],
-                  ),
-          ),
-        ],
-      ),
     );
+  }
+
+  String _nudgeLabel(Redemption r) {
+    if (r.canNudge == true) return '催一催 TA';
+    return '已催过';
+  }
+
+  Future<void> _nudge(BuildContext context, WidgetRef ref, Redemption r) async {
+    try {
+      await ref.read(apiClientProvider).nudge(r.id);
+      ref.invalidate(redemptionByIdProvider(r.id));
+      ref.invalidate(myRedemptionsProvider);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('已提醒 TA 来兑现')),
+        );
+      }
+    } on ApiException catch (e) {
+      if (!context.mounted) return;
+      if (e.code == 'NUDGE_TOO_FREQUENT') {
+        ref.invalidate(redemptionByIdProvider(r.id));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('今天已经催过啦，明天再来')),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('催一催失败：${e.message}')),
+        );
+      }
+    }
   }
 }

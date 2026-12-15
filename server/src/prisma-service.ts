@@ -717,9 +717,39 @@ export class PrismaService {
 
     await this.prisma.nudge.create({ data: { redemptionId, fromId: operatorId } });
     await this.prisma.outbox.create({
-      data: { event: 'redemption.nudged', toUserId: r.fulfillBy, payload: { redemptionId } },
+      data: {
+        event: 'redemption.nudged', toUserId: r.fulfillBy,
+        payload: { redemptionId, itemName: r.itemName },
+      },
     });
-    return { nextAllowedAt: new Date(Date.now() + REDEMPTION.nudgeCooldownMs) };
+    return {
+      nextAllowedAt: new Date(Date.now() + REDEMPTION.nudgeCooldownMs),
+      itemName: r.itemName,
+    };
+  }
+
+  /**
+   * 单条兑换详情（深链 / 刷新用）：同时返回角色与最近一次催促时间。
+   * 只允许兑换人或兑现人查看。
+   */
+  async redemptionDetail(redemptionId: string, userId: string) {
+    const r = await this.prisma.redemption.findUnique({ where: { id: redemptionId } });
+    if (!r) throw new AppError('REDEMPTION_NOT_FOUND');
+    if (r.redeemerId !== userId && r.fulfillBy !== userId) {
+      throw new AppError('REDEMPTION_NOT_ALLOWED');
+    }
+    const last = await this.prisma.nudge.findFirst({
+      where: { redemptionId },
+      orderBy: { createdAt: 'desc' },
+      select: { createdAt: true },
+    });
+    return {
+      ...r,
+      lastNudgedAt: last?.createdAt ?? null,
+      // 是否还能催：我是兑换人、待兑现、距上次催超过 24 小时
+      canNudge: r.redeemerId === userId && r.status === 'pending' &&
+        (!last || Date.now() - last.createdAt.getTime() >= REDEMPTION.nudgeCooldownMs),
+    };
   }
 
   // ---------- 送星星 ----------

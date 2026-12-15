@@ -85,14 +85,16 @@ class RealtimeService {
       case 'redemption.created':
         // 有人兑换了 → 待我兑现列表变了
         _ref.invalidate(inboxRedemptionsProvider);
+        _ref.invalidate(myRedemptionsProvider);
         _ref.invalidate(walletProvider);
         _ref.invalidate(bothWalletsProvider);
         break;
 
       case 'redemption.fulfilled':
-        // TA 兑现了 → 我的兑换记录变了
+        // TA 兑现了 → 我的兑换记录变了；我也可能刚兑现完 → 已兑现列表变了
         _ref.invalidate(myRedemptionsProvider);
         _ref.invalidate(inboxRedemptionsProvider);
+        _ref.invalidate(fulfilledRedemptionsProvider);
         break;
 
       case 'redemption.nudged':

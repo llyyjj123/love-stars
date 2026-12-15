@@ -161,8 +161,13 @@ class Gift {
 
 class Redemption {
   final String id;
+  final String? itemId;
   final String itemName;
   final String? itemEmoji;
+  final String? redeemerId;
+  final String? fulfillBy;
+  final DateTime? lastNudgedAt;
+  final bool? canNudge;
   final int priceStars;
   final int quantity;
   final int totalStars;
@@ -174,8 +179,13 @@ class Redemption {
   final DateTime createdAt;
   const Redemption({
     required this.id,
+    this.itemId,
     required this.itemName,
     this.itemEmoji,
+    this.redeemerId,
+    this.fulfillBy,
+    this.lastNudgedAt,
+    this.canNudge,
     required this.priceStars,
     required this.quantity,
     required this.totalStars,
@@ -189,8 +199,13 @@ class Redemption {
 
   factory Redemption.fromJson(Map<String, dynamic> j) => Redemption(
         id: j['id'] as String,
+        itemId: j['itemId'] as String?,
         itemName: j['itemName'] as String,
         itemEmoji: j['itemEmoji'] as String?,
+        redeemerId: j['redeemerId'] as String?,
+        fulfillBy: j['fulfillBy'] as String?,
+        lastNudgedAt: j['lastNudgedAt'] == null ? null : DateTime.parse(j['lastNudgedAt'] as String),
+        canNudge: j['canNudge'] as bool?,
         priceStars: (j['priceStars'] as num).toInt(),
         quantity: (j['quantity'] as num).toInt(),
         totalStars: (j['totalStars'] as num).toInt(),
