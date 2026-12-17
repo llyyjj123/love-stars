@@ -82,7 +82,7 @@ class _ItemsPageState extends ConsumerState<ItemsPage> with SingleTickerProvider
                 children: [
                   SvgPicture.asset(
                     myMascotAsset(
-                        ref.watch(sessionProvider).value?.user?.username),
+                        ref.watch(sessionProvider).valueOrNull?.user?.username),
                     width: 44,
                   ),
                   const SizedBox(width: 10),
@@ -169,7 +169,7 @@ class _ItemsPageState extends ConsumerState<ItemsPage> with SingleTickerProvider
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         const Text('待我兑现'),
-                        if ((inbox.value?.length ?? 0) > 0) ...[
+                        if ((inbox.valueOrNull?.length ?? 0) > 0) ...[
                           const SizedBox(width: 4),
                           Container(
                             constraints: const BoxConstraints(
@@ -184,7 +184,7 @@ class _ItemsPageState extends ConsumerState<ItemsPage> with SingleTickerProvider
                             ),
                             child: Center(
                               child: Text(
-                                '${inbox.value!.length}',
+                                '${inbox.valueOrNull!.length}',
                                 style: const TextStyle(
                                   fontSize: 9,
                                   color: AppColors.surface,
@@ -242,7 +242,7 @@ class _RedeemableTab extends ConsumerWidget {
           );
         }
 
-        final balance = wallet.value?.balance ?? 0;
+        final balance = wallet.valueOrNull?.balance ?? 0;
         return LayoutBuilder(
           builder: (context, constraints) {
             // 卡片高度 = 列宽（方形插画）+ 文字区高度。
@@ -525,11 +525,9 @@ class _RedeemableTab extends ConsumerWidget {
                 // 积压提示
                 Consumer(
                   builder: (ctx2, ref2, _) {
-                    final inbox = ref2.watch(inboxRedemptionsProvider).hasValue
-                        ? ref2.watch(inboxRedemptionsProvider).value ?? []
-                        : <Redemption>[];
+                    final inbox = ref2.watch(inboxRedemptionsProvider).valueOrNull ?? <Redemption>[];
                     final walletAsync = ref2.watch(bothWalletsProvider);
-                    final wallet = walletAsync.hasValue ? walletAsync.value : null;
+                    final wallet = walletAsync.valueOrNull;
                     final partnerPending = (wallet?['partnerPending'] as num?)?.toInt() ?? 0;
                     if (inbox.isEmpty && partnerPending == 0) return const SizedBox.shrink();
                     return Padding(

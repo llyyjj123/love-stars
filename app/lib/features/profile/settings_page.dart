@@ -18,20 +18,20 @@ class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
 
   String _daysTogetherLabel(WidgetRef ref) {
-    final days = ref.watch(daysTogetherProvider).value ?? 0;
+    final days = ref.watch(daysTogetherProvider).valueOrNull ?? 0;
     return days > 0 ? '$days 天' : '还没设置';
   }
 
   String _sinceLabel(WidgetRef ref) {
-    final since = ref.watch(togetherSinceProvider).value;
-    final days = ref.watch(daysTogetherProvider).value ?? 0;
+    final since = ref.watch(togetherSinceProvider).valueOrNull;
+    final days = ref.watch(daysTogetherProvider).valueOrNull ?? 0;
     if (since == null || since.isEmpty) return '还没设置';
     return days > 0 ? '$since · $days 天' : since;
   }
 
   /// 点「我们在一起」→ 选日期 → 存到服务端 AppConfig
   Future<void> _pickTogetherSince(BuildContext context, WidgetRef ref) async {
-    final current = ref.read(togetherSinceProvider).value;
+    final current = ref.read(togetherSinceProvider).valueOrNull;
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     var initial = today;
@@ -72,7 +72,7 @@ class SettingsPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final session = ref.watch(sessionProvider).value;
+    final session = ref.watch(sessionProvider).valueOrNull;
     return GradientScaffold(
       child: Column(
         children: [

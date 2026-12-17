@@ -116,7 +116,7 @@ class _NotesPageState extends ConsumerState<NotesPage>
         if (list.isEmpty) {
           return StateView.empty(
             illustration: myMascotAsset(
-              ref.watch(sessionProvider).value?.user?.username,
+              ref.watch(sessionProvider).valueOrNull?.user?.username,
               pose: 'rest',
             ),
             title: incoming ? '还没有收到小纸条' : '还没有送过小纸条',

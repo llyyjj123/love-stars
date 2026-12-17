@@ -146,7 +146,7 @@ class StateView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     if (kind == StateViewKind.loading) return _buildLoading();
 
-    final username = ref.watch(sessionProvider).value?.user?.username;
+    final username = ref.watch(sessionProvider).valueOrNull?.user?.username;
     final art = illustration ?? _defaultIllustration(username);
 
     // 用 SingleChildScrollView 兜底：当父容器高度不足（例如嵌在小卡片里）时

@@ -116,7 +116,7 @@ class TasksPage extends ConsumerWidget {
                 children: [
                   SvgPicture.asset(
                     myMascotAsset(
-                        ref.watch(sessionProvider).value?.user?.username),
+                        ref.watch(sessionProvider).valueOrNull?.user?.username),
                     width: 44,
                   ),
                   const SizedBox(width: 10),
@@ -378,7 +378,7 @@ class TasksPage extends ConsumerWidget {
                                         const SizedBox(width: 4),
                                         SvgPicture.asset(
                                           partnerMascotAsset(
-                                            ref.watch(sessionProvider).value?.partner?.username,
+                                            ref.watch(sessionProvider).valueOrNull?.partner?.username,
                                             pose: 'hopeful',
                                           ),
                                           width: 32,
@@ -479,12 +479,12 @@ class TasksPage extends ConsumerWidget {
             ),
 
             // 空状态
-            if (assigned.value?.isEmpty == true && published.value?.isEmpty == true && pending.value?.isEmpty == true && (done.value?.items.isEmpty ?? true))
+            if (assigned.valueOrNull?.isEmpty == true && published.valueOrNull?.isEmpty == true && pending.valueOrNull?.isEmpty == true && (done.valueOrNull?.items.isEmpty ?? true))
               SizedBox(
                 height: 320,
                 child: StateView.empty(
                   illustration: myMascotAsset(
-                    ref.watch(sessionProvider).value?.user?.username,
+                    ref.watch(sessionProvider).valueOrNull?.user?.username,
                     pose: 'rest',
                   ),
                   title: '今天还没有小任务',

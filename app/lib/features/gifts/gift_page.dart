@@ -81,8 +81,8 @@ class _GiftPageState extends ConsumerState<GiftPage> {
   @override
   Widget build(BuildContext context) {
     final wallet = ref.watch(walletProvider);
-    final session = ref.watch(sessionProvider).value;
-    final balance = wallet.value?.balance ?? 0;
+    final session = ref.watch(sessionProvider).valueOrNull;
+    final balance = wallet.valueOrNull?.balance ?? 0;
     final partnerName = session?.partner?.displayName ?? 'TA';
     final after = balance - _currentAmount();
 

@@ -43,7 +43,7 @@ class _LoveStarsAppState extends ConsumerState<LoveStarsApp> with WidgetsBinding
       if (!mounted) return;
       await ref.read(sessionProvider.notifier).bootstrap();
       if (!mounted) return;
-      if (ref.read(sessionProvider).value?.isLoggedIn == true) {
+      if (ref.read(sessionProvider).valueOrNull?.isLoggedIn == true) {
         await ref.read(realtimeProvider).connect();
       }
     });
@@ -59,7 +59,7 @@ class _LoveStarsAppState extends ConsumerState<LoveStarsApp> with WidgetsBinding
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) return;
-    if (ref.read(sessionProvider).value?.isLoggedIn != true) return;
+    if (ref.read(sessionProvider).valueOrNull?.isLoggedIn != true) return;
     // 重连 WS（断线重连定时器可能还没到），再全量失效，让每个页面自己重取。
     ref.read(realtimeProvider).connect();
     ref.invalidate(walletProvider);

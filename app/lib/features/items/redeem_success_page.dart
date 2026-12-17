@@ -19,7 +19,7 @@ class RedeemSuccessPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final mine = ref.watch(myRedemptionsProvider);
-    final latest = mine.value?.isNotEmpty == true ? mine.value!.first : null;
+    final latest = mine.valueOrNull?.isNotEmpty == true ? mine.valueOrNull!.first : null;
     final wallet = ref.watch(walletProvider);
 
     return GradientScaffold(
@@ -118,14 +118,14 @@ class RedeemSuccessPage extends ConsumerWidget {
               children: [
                 Expanded(
                   child: _col('兑换前',
-                      '${{(wallet.value?.balance ?? 0) + (latest?.totalStars ?? 0)}}'),
+                      '${{(wallet.valueOrNull?.balance ?? 0) + (latest?.totalStars ?? 0)}}'),
                 ),
                 SvgPicture.asset(
                   'assets/stickers/sticker-heart.svg',
                   width: 24,
                 ),
                 Expanded(
-                  child: _col('兑换后', '${wallet.value?.balance ?? 0}',
+                  child: _col('兑换后', '${wallet.valueOrNull?.balance ?? 0}',
                       highlight: true, delta: latest?.totalStars),
                 ),
               ],

@@ -75,7 +75,7 @@ class _CheckinPageState extends ConsumerState<CheckinPage> {
                       children: [
                         SvgPicture.asset(
                           myMascotAsset(
-                            ref.watch(sessionProvider).value?.user?.username,
+                            ref.watch(sessionProvider).valueOrNull?.user?.username,
                             pose: 'cheer',
                           ),
                           width: 56,

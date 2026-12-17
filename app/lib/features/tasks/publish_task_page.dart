@@ -238,7 +238,7 @@ class _PublishTaskPageState extends ConsumerState<PublishTaskPage> {
   @override
   Widget build(BuildContext context) {
     final wallet = ref.watch(walletProvider);
-    final balance = wallet.value?.balance ?? 0;
+    final balance = wallet.valueOrNull?.balance ?? 0;
 
     return GradientScaffold(
       child: Column(

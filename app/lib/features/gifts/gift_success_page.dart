@@ -16,10 +16,10 @@ class GiftSuccessPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final session = ref.watch(sessionProvider).value;
+    final session = ref.watch(sessionProvider).valueOrNull;
     final partnerName = session?.partner?.displayName ?? 'TA';
     final wallet = ref.watch(walletProvider);
-    final balance = wallet.value?.balance ?? 0;
+    final balance = wallet.valueOrNull?.balance ?? 0;
 
     return GradientScaffold(
       child: SafeArea(

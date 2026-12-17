@@ -454,7 +454,7 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage> {
 
   @override
   Widget build(BuildContext context) {
-    final session = ref.watch(sessionProvider).value;
+    final session = ref.watch(sessionProvider).valueOrNull;
     final myId = session?.user?.id;
     final taskAsync = ref.watch(taskByIdProvider(widget.taskId));
 

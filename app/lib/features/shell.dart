@@ -29,9 +29,9 @@ class AppShell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final pendingTasks = ref.watch(pendingConfirmProvider).value?.length ?? 0;
+    final pendingTasks = ref.watch(pendingConfirmProvider).valueOrNull?.length ?? 0;
     final pendingRedemptions =
-        ref.watch(inboxRedemptionsProvider).value?.length ?? 0;
+        ref.watch(inboxRedemptionsProvider).valueOrNull?.length ?? 0;
     final realtime = ref.watch(realtimeProvider);
 
     return Scaffold(

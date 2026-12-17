@@ -82,7 +82,7 @@ class SessionNotifier extends StateNotifier<AsyncValue<Session>> {
   }
 
   void expireSession() {
-    if (state.value?.isLoggedIn != true) return;
+    if (state.valueOrNull?.isLoggedIn != true) return;
     _invalidateAll();
     state = const AsyncValue.data(Session());
   }

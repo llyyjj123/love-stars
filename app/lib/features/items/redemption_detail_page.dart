@@ -22,7 +22,7 @@ class RedemptionDetailPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final myId = ref.watch(sessionProvider).value?.user?.id;
+    final myId = ref.watch(sessionProvider).valueOrNull?.user?.id;
     final detail = ref.watch(redemptionByIdProvider(redemptionId));
 
     return GradientScaffold(

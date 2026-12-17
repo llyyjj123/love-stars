@@ -162,6 +162,15 @@ class FakeApi extends ApiClient {
   Future<Map<String, dynamic>> setTogetherSince(String date) async => {'togetherSince': date};
 }
 
+/// 模拟启动 /me 请求失败（断网 / 服务端 5xx）
+class _OfflineApi extends FakeApi {
+  _OfflineApi() : super('user-a');
+  @override
+  Future<Map<String, dynamic>> me() async {
+    throw ApiException('NETWORK_ERROR', 'network down');
+  }
+}
+
 class _NoopStore extends TokenStore {
   @override
   Future<String?> read() async => 'test-token';
@@ -311,6 +320,25 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('正在回家…'), findsNothing, reason: '不能卡在启动页');
     expect(find.text('进入我们的小家'), findsOneWidget, reason: '未登录应进入登录页');
+  });
+
+  testWidgets('启动恢复：断网时进入离线页而不是灰屏', (tester) async {
+    // 回归测试：Riverpod 的 AsyncValue.value 在 AsyncError 上会抛异常。
+    // 以前离线页的 StateView 直接读 sessionProvider.value，断网启动时整页变成
+    // Flutter release 模式的灰色 ErrorWidget，看起来像「卡在灰屏」。
+    final api = _OfflineApi();
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        apiClientProvider.overrideWithValue(api),
+        tokenStoreProvider.overrideWithValue(_NoopStore()),
+      ],
+      child: const LoveStarsApp(),
+    ));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull, reason: '离线页不能崩（不能变成灰屏）');
+    expect(find.text('网络开小差了'), findsOneWidget);
+    expect(find.text('重新连接'), findsOneWidget);
+    expect(find.text('退出登录'), findsOneWidget);
   });
 
   testWidgets('实时连接断开显示重连横幅，恢复后消失', (tester) async {

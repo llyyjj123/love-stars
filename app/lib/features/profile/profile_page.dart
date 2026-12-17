@@ -16,7 +16,7 @@ class ProfilePage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final session = ref.watch(sessionProvider).value;
+    final session = ref.watch(sessionProvider).valueOrNull;
     final both = ref.watch(bothWalletsProvider);
 
     return GradientScaffold(
@@ -198,19 +198,19 @@ class ProfilePage extends ConsumerWidget {
   /// 在一起的天数：纪念日由服务端 `/me` 的 togetherSince 给出，
   /// 客户端只做天数换算，不写死日期。
   String _daysTogetherLabel(WidgetRef ref) {
-    final days = ref.watch(daysTogetherProvider).value ?? 0;
+    final days = ref.watch(daysTogetherProvider).valueOrNull ?? 0;
     return days > 0 ? '在一起 $days 天' : '还没设置纪念日';
   }
 
   /// 里程碑文案：100/200/365/520/1000 天与每个周年；不是特别的日子返回 null
   String? _milestone(WidgetRef ref) {
-    final days = ref.watch(daysTogetherProvider).value ?? 0;
+    final days = ref.watch(daysTogetherProvider).valueOrNull ?? 0;
     return milestoneText(days);
   }
 
   /// 本周获得的星星（服务端 /wallets 返回 weekGain）
   String _weekGain(WidgetRef ref) {
-    final w = ref.watch(bothWalletsProvider).value;
+    final w = ref.watch(bothWalletsProvider).valueOrNull;
     final g = (w?['weekGain'] as num?)?.toInt() ?? 0;
     return g > 0 ? '+$g' : '$g';
   }

@@ -24,7 +24,7 @@ class HomePage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final session = ref.watch(sessionProvider).value;
+    final session = ref.watch(sessionProvider).valueOrNull;
     final both = ref.watch(bothWalletsProvider);
     final systemTask = ref.watch(systemTaskProvider);
     final pending = ref.watch(pendingConfirmProvider);
