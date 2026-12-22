@@ -164,7 +164,7 @@ love/
 │   │   ├── illustrations/      吉祥物 SVG（熊 / 兔）
 │   │   ├── stickers/ icons/    SVG 素材
 │   │   └── fonts/              得意黑 Smiley Sans
-│   ├── test/                   31 个 Widget 测试
+│   ├── test/                   51 个 Flutter 测试（Widget / 布局 / 时间格式）
 │   ├── android/ ios/ web/      平台工程
 │   ├── run-web.cmd             Chrome 里跑（默认连云，`local` 连本地）
 │   └── run-device.cmd          真机上跑（默认连云，`local` 连局域网）
@@ -186,13 +186,13 @@ love/
 │   │   ├── seed.ts             首次初始化（幂等）
 │   │   └── reset.ts            一键还原出厂（20/20）
 │   ├── prisma/schema.prisma    15 张业务表
-│   ├── prisma/migrations/      5 个迁移
-│   ├── test/                   87 单元 + 43 数据库测试
+│   ├── prisma/migrations/      6 个迁移
+│   ├── test/                   100 单元 + 48 数据库测试
 │   └── start.cmd               一键启动（自动拉起数据库）
 │
 ├── scripts/
-│   ├── smoke.js / smoke.cmd    40 项 API 冒烟
-│   ├── e2e-full.js             72 项全功能验收（跑完自动还原 20/20）
+│   ├── smoke.js / smoke.cmd    44 项 API 冒烟
+│   ├── e2e-full.js             77 项全功能验收（跑完自动还原 20/20）
 │   ├── verify-ws.js            7 步 WebSocket 全链路
 │   ├── backup-all.sh           一键备份（库 / 照片 / 源码 / 配置）
 │   ├── stop-db.cmd             关闭本地数据库
@@ -301,20 +301,20 @@ node scripts/smoke.js --spawn    # 自动拉起数据库和后端，跑完关掉
 ```bash
 # ---------- 后端 ----------
 cd server && npx tsc -p tsconfig.json   # 编译（改完源码必须重编译）
-npm test                                # 87 个单元测试，不清库
-npm run test:db                         # 43 个数据库测试，会清库（需 ALLOW_DB_TEST_RESET=1）
+npm test                                # 100 个单元测试，不清库
+npm run test:db                         # 48 个数据库测试，会清库（需 ALLOW_DB_TEST_RESET=1）
 node dist/src/reset.js                  # 还原出厂：两人各 20 星 + 清空业务数据
 node dist/src/seed.js                   # 首次初始化（幂等）
 
 # ---------- 测试 ----------
-node scripts/smoke.js                   # 40 项 API 冒烟（需先启动后端）
+node scripts/smoke.js                   # 44 项 API 冒烟（需先启动后端）
 node scripts/smoke.js --spawn           # 自动拉起数据库 + 后端
-node scripts/e2e-full.js                # 72 项全功能验收（需先启动后端）
+node scripts/e2e-full.js                # 77 项全功能验收（需先启动后端）
 node scripts/verify-ws.js               # WebSocket 全链路（复用已运行的后端）
 
 # ---------- 客户端 ----------
 cd app && flutter analyze               # 静态检查（0 error / 0 warning）
-cd app && flutter test                  # 31 个 Widget 测试
+cd app && flutter test                  # 51 个 Flutter 测试
 cd app && flutter build apk --release   # 打 Android 包
 
 # ---------- 数据库 ----------

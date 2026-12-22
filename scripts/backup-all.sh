@@ -67,15 +67,17 @@ chmod 600 "$OUT/env-$STAMP.tar.gz"
 
 # ---------- 5. 代码 ----------
 echo "==> 打包代码（不含 node_modules）"
+# server/test 在生产机上可能不存在（本次迁移只传了运行所需文件），存在才打包
+SRC_PATHS=(server/src server/dist server/prisma)
+[ -d "$APP_DIR/server/test" ] && SRC_PATHS+=(server/test)
+SRC_PATHS+=(server/package.json server/package-lock.json server/prisma.config.ts server/tsconfig.json)
 tar czf "$OUT/server-src-$STAMP.tar.gz" \
   -C "$APP_DIR" \
   --exclude='server/node_modules' \
   --exclude='server/dist.bak*' \
   --exclude='server/dist.old' \
   --exclude='server/data' \
-  server/src server/dist server/prisma server/test \
-  server/package.json server/package-lock.json \
-  server/prisma.config.ts server/tsconfig.json
+  "${SRC_PATHS[@]}"
 
 # ---------- 6. systemd ----------
 cp /etc/systemd/system/love-stars.service "$OUT/" 2>/dev/null || echo "(systemd 文件不存在，跳过)"
