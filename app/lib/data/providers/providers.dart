@@ -15,7 +15,7 @@ import '../models/paged_result.dart';
 ///   flutter run --dart-define=API_BASE_URL=http://192.168.1.100:3000/api/v1 （局域网真机）
 const kApiBaseUrl = String.fromEnvironment(
   'API_BASE_URL',
-  defaultValue: 'http://47.116.23.114/api/v1',
+  defaultValue: 'http://39.106.134.149/api/v1',
 );
 
 final tokenStoreProvider = Provider((ref) => TokenStore());

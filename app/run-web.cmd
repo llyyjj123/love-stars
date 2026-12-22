@@ -2,7 +2,7 @@
 setlocal
 chcp 65001 >nul
 
-REM 下面这些是本机路径，按需改成自己的；仓库里保持可覆盖。
+REM 涓嬮潰杩欎簺鏄湰鏈鸿矾寰勶紝鎸夐渶鏀规垚鑷繁鐨勶紱浠撳簱閲屼繚鎸佸彲瑕嗙洊銆?
 if not defined PUB_CACHE set PUB_CACHE=D:\learn\cache\pub
 if not defined GRADLE_USER_HOME set GRADLE_USER_HOME=D:\learn\cache\gradle
 if not defined ANDROID_HOME set ANDROID_HOME=D:\learn\Android\Sdk
@@ -17,7 +17,7 @@ echo.
 
 REM Default: cloud backend. No local server needed.
 REM For the local backend: run-web.cmd local
-set APIHOST=http://47.116.23.114/api/v1
+set APIHOST=http://39.106.134.149/api/v1
 
 if /i "%1"=="local" (
   set APIHOST=http://127.0.0.1:3000/api/v1
