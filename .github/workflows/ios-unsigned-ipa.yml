@@ -8,7 +8,14 @@ on:
   push:
     branches: [main]
     paths:
-      - 'app/**'
+      # 只监听会影响安装包产物的目录；只改 app/test、app/README.md、run-*.cmd 等不再触发构建
+      - 'app/lib/**'
+      - 'app/pubspec.yaml'
+      - 'app/pubspec.lock'
+      - 'app/android/**'
+      - 'app/ios/**'
+      - 'app/assets/**'
+      - 'app/web/**'
       - '.github/workflows/ios-unsigned-ipa.yml'
 
 jobs:
