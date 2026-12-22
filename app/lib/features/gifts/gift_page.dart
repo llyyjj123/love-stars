@@ -1,13 +1,17 @@
+import 'dart:io' show File;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../core/nav.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/providers/providers.dart';
 import '../../widgets/app_card.dart';
+import '../../widgets/app_icon.dart';
 import '../../widgets/brutal_button.dart';
 import '../../widgets/gradient_scaffold.dart';
 import '../../widgets/nav_back.dart';
@@ -28,6 +32,9 @@ class _GiftPageState extends ConsumerState<GiftPage> {
   int _amount = 5;
   bool _customMode = false;
   bool _busy = false;
+
+  /// 已选的小纸条照片（本地路径）；null = 不附照片
+  String? _photoPath;
 
   @override
   void dispose() {
@@ -57,15 +64,22 @@ class _GiftPageState extends ConsumerState<GiftPage> {
     }
     setState(() => _busy = true);
     try {
+      // 照片可选：有就先上传拿到 /media 地址，上传失败就不发礼物（避免星星送出、照片丢了）
+      String? photoUrl;
+      if (_photoPath != null) {
+        photoUrl = await ref.read(apiClientProvider).uploadPhoto(_photoPath!);
+      }
       await ref.read(apiClientProvider).sendGift(
             amount: amount,
             note: _note.text.trim().isEmpty ? null : _note.text.trim(),
+            photoUrl: photoUrl,
           );
       ref.invalidate(walletProvider);
       ref.invalidate(bothWalletsProvider);
       ref.invalidate(weeklySummaryProvider);
       ref.invalidate(giftsSentProvider);
       ref.invalidate(giftsReceivedProvider);
+      ref.invalidate(memoriesProvider);
       if (!mounted) return;
       context.pushReplacement('/me/gift/success?amount=${amount}');
     } catch (e) {
@@ -76,6 +90,51 @@ class _GiftPageState extends ConsumerState<GiftPage> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  /// 选择小纸条照片：拍照或从相册选（与任务提交一致的压缩参数）
+  Future<void> _pickPhoto() async {
+    if (_busy) return;
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Container(
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius:
+              const BorderRadius.vertical(top: Radius.circular(AppRadius.sheet)),
+          border: Border.all(color: AppColors.ink, width: AppStroke.base),
+        ),
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const AppIcon(AppIcons.photoCamera, size: 18, color: AppColors.ink),
+                title: const Text('拍一张'),
+                onTap: () => Navigator.pop(ctx, ImageSource.camera),
+              ),
+              ListTile(
+                leading: const AppIcon(AppIcons.photoLibrary, size: 18, color: AppColors.ink),
+                title: const Text('从相册选'),
+                onTap: () => Navigator.pop(ctx, ImageSource.gallery),
+              ),
+              const SizedBox(height: 8),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (source == null) return;
+    final picker = ImagePicker();
+    final picked = await picker.pickImage(
+      source: source,
+      maxWidth: 1080,
+      imageQuality: 80,
+    );
+    if (picked == null || !mounted) return;
+    setState(() => _photoPath = picked.path);
   }
 
   @override
@@ -148,6 +207,78 @@ class _GiftPageState extends ConsumerState<GiftPage> {
                   maxLength: 100,
                   decoration:
                       const InputDecoration(hintText: '今天辛苦啦，买杯奶茶吧 ♥'),
+                ),
+                const SizedBox(height: 8),
+
+                // 照片（可选）：只有字也能发，图文一起也能发
+                GestureDetector(
+                  onTap: _busy ? null : _pickPhoto,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    decoration: BoxDecoration(
+                      color: _photoPath == null
+                          ? AppColors.surface
+                          : AppColors.soft,
+                      borderRadius: BorderRadius.circular(AppRadius.card),
+                      border: Border.all(
+                        color: _photoPath == null
+                            ? AppColors.primary
+                            : AppColors.ink,
+                        width: AppStroke.base,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 42,
+                          height: 42,
+                          decoration: BoxDecoration(
+                            color: AppColors.soft,
+                            borderRadius: BorderRadius.circular(AppRadius.btn),
+                            border: Border.all(
+                                color: AppColors.ink, width: AppStroke.thin),
+                            image: _photoPath == null
+                                ? null
+                                : DecorationImage(
+                                    image: FileImage(File(_photoPath!)),
+                                    fit: BoxFit.cover,
+                                  ),
+                          ),
+                          child: _photoPath == null
+                              ? const Center(
+                                  child: AppIcon(AppIcons.photoCamera,
+                                      size: 18, color: AppColors.primary),
+                                )
+                              : null,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                _photoPath == null ? '附一张照片（选填）' : '已选照片，点此更换',
+                                style: AppText.labelBold,
+                              ),
+                              const Text('可以只写字，也可以只有照片',
+                                  style: AppText.caption),
+                            ],
+                          ),
+                        ),
+                        if (_photoPath != null)
+                          GestureDetector(
+                            onTap: _busy
+                                ? null
+                                : () => setState(() => _photoPath = null),
+                            child: const Padding(
+                              padding: EdgeInsets.all(4),
+                              child: AppIcon(AppIcons.close,
+                                  size: 16, color: AppColors.text2),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
                 ),
                 const SizedBox(height: 8),
                 AppCard(

@@ -105,7 +105,7 @@ class ApiClient {
       _unwrap(() => _dio.get('/weekly-summary'));
 
   /// 回忆相册：兑现照片 + 任务提交照片，按时间倒序
-  Future<List<Memorial>> memories({int limit = 100}) async {
+  Future<List<Memorial>> memories({int limit = 200}) async {
     final list = await _unwrap<List<dynamic>>(
       () => _dio.get('/memories', queryParameters: {'limit': limit}),
     );
@@ -278,10 +278,18 @@ class ApiClient {
       _unwrap(() => _dio.post('/redemptions/$redemptionId/nudge'));
 
   // ---------- 送星星 ----------
-  Future<Map<String, dynamic>> sendGift({required int amount, String? note}) =>
+  Future<Map<String, dynamic>> sendGift({
+    required int amount,
+    String? note,
+    String? photoUrl,
+  }) =>
       _unwrap(() => _dio.post(
             '/gifts',
-            data: {'amount': amount, if (note != null && note.isNotEmpty) 'note': note},
+            data: {
+              'amount': amount,
+              if (note != null && note.isNotEmpty) 'note': note,
+              if (photoUrl != null && photoUrl.isNotEmpty) 'photoUrl': photoUrl,
+            },
             options: Options(headers: {'idempotency-key': _newKey()}),
           ));
 

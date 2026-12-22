@@ -335,5 +335,5 @@ final weeklySummaryProvider = FutureProvider<Map<String, dynamic>>((ref) async {
 });
 
 final memoriesProvider = FutureProvider.autoDispose<List<Memorial>>((ref) async {
-  return ref.watch(apiClientProvider).memories();
+  return ref.watch(apiClientProvider).memories(limit: 200);
 });

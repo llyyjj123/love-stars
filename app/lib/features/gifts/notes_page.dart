@@ -121,7 +121,9 @@ class _NotesPageState extends ConsumerState<NotesPage>
               pose: 'rest',
             ),
             title: incoming ? '还没有收到小纸条' : '还没有送过小纸条',
-            message: incoming ? 'TA 送星星时写的留言会出现在这里' : '送星星时写一句话，TA 就会收到',
+            message: incoming
+                ? 'TA 送星星时写的留言或拍的照片会出现在这里'
+                : '送星星时写一句话、附张照片，TA 就会收到',
             actionLabel: incoming ? null : '去送星星',
             onAction: incoming ? null : () => context.push('/me/gift'),
           );
@@ -154,6 +156,7 @@ class _NotesPageState extends ConsumerState<NotesPage>
 
   Widget _noteCard(Gift g, bool incoming) {
     final hasNote = g.note != null && g.note!.isNotEmpty;
+    final hasPhoto = g.photoUrl != null && g.photoUrl!.isNotEmpty;
     return AppCard(
       color: incoming ? AppColors.soft : AppColors.surface,
       child: Column(
@@ -180,11 +183,95 @@ class _NotesPageState extends ConsumerState<NotesPage>
             ],
           ),
           const SizedBox(height: 10),
+          if (hasPhoto) ...[
+            GestureDetector(
+              onTap: () => _openPhoto(context, g.photoUrl!),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(AppRadius.tag),
+                child: Image.network(
+                  g.photoUrl!,
+                  width: double.infinity,
+                  height: 180,
+                  fit: BoxFit.cover,
+                  loadingBuilder: (context, child, progress) {
+                    if (progress == null) return child;
+                    return Container(
+                      height: 180,
+                      color: AppColors.surface,
+                      child: const Center(
+                        child: SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                      ),
+                    );
+                  },
+                  errorBuilder: (_, __, ___) => Container(
+                    height: 180,
+                    color: AppColors.surface,
+                    child: const Center(
+                      child: AppIcon(AppIcons.brokenImage,
+                          size: 26, color: AppColors.text3),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+          ],
           if (hasNote)
             Text('「${g.note}」', style: AppText.body)
-          else
+          else if (!hasPhoto)
             const Text('（没有留言）', style: AppText.caption),
         ],
+      ),
+    );
+  }
+
+  /// 点开小纸条照片看大图
+  void _openPhoto(BuildContext context, String url) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => Dialog(
+        backgroundColor: AppColors.surface,
+        insetPadding: const EdgeInsets.all(20),
+        child: Stack(
+          children: [
+            InteractiveViewer(
+              child: Image.network(
+                url,
+                fit: BoxFit.contain,
+                errorBuilder: (_, __, ___) => Container(
+                  height: 180,
+                  alignment: Alignment.center,
+                  color: AppColors.soft,
+                  child: const AppIcon(AppIcons.brokenImage,
+                      size: 28, color: AppColors.text3),
+                ),
+              ),
+            ),
+            Positioned(
+              right: 8,
+              top: 8,
+              child: GestureDetector(
+                onTap: () => Navigator.pop(ctx),
+                child: Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: AppColors.ink, width: AppStroke.thin),
+                  ),
+                  child: const Center(
+                    child: AppIcon(AppIcons.close, size: 16, color: AppColors.ink),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

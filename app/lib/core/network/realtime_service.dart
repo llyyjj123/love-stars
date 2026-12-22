@@ -133,6 +133,8 @@ class RealtimeService {
         // 既看不到照片文案，也没有确认按钮。
         _ref.invalidate(taskByIdProvider);
         _ref.invalidate(weeklySummaryProvider);
+        // 任务提交可能带照片，回忆相册也要重取
+        if (event == 'task.submitted') _ref.invalidate(memoriesProvider);
         break;
 
       case 'gift.received':
@@ -141,6 +143,8 @@ class RealtimeService {
         _ref.invalidate(giftsReceivedProvider);
         _ref.invalidate(giftsSentProvider);
         _ref.invalidate(weeklySummaryProvider);
+        // 带照片的小纸条会进回忆相册
+        _ref.invalidate(memoriesProvider);
         break;
     }
   }

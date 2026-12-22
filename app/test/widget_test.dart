@@ -5,6 +5,7 @@ import 'package:love_stars/core/network/api_client.dart';
 import 'package:love_stars/core/network/realtime_service.dart';
 import 'package:love_stars/core/storage/token_store.dart';
 import 'package:love_stars/core/theme/app_theme.dart';
+import 'package:love_stars/core/time_format.dart';
 import 'package:love_stars/data/models/models.dart';
 import 'package:love_stars/data/models/paged_result.dart';
 import 'package:love_stars/data/providers/providers.dart';
@@ -105,6 +106,7 @@ class FakeApi extends ApiClient {
   List<Gift> giftsSent = [];
   List<Gift> giftsReceived = [];
   int giftCalls = 0;
+  String? giftPhotoUrl;
 
   @override
   Future<Task?> taskById(String taskId) async => taskDetail;
@@ -133,10 +135,14 @@ class FakeApi extends ApiClient {
       scope == 'sent' ? giftsSent : giftsReceived;
 
   @override
-  Future<Map<String, dynamic>> sendGift({required int amount, String? note}) async {
+  Future<Map<String, dynamic>> sendGift({required int amount, String? note, String? photoUrl}) async {
     giftCalls++;
-    return {'gift': {'id': 'g1', 'fromId': _me, 'toId': 'user-b', 'amount': amount, 'note': note}};
+    giftPhotoUrl = photoUrl;
+    return {'gift': {'id': 'g1', 'fromId': _me, 'toId': 'user-b', 'amount': amount, 'note': note, 'photoUrl': photoUrl}};
   }
+
+  @override
+  Future<String> uploadPhoto(String filePath) async => 'http://test/uploaded.jpg';
 
   @override
   Future<Map<String, dynamic>> checkInState() async => checkinState ?? {'currentStreak': 0, 'lastDateKey': null, 'today': '2026-11-26'};
@@ -156,7 +162,7 @@ class FakeApi extends ApiClient {
   List<Memorial> memoryList = [];
 
   @override
-  Future<List<Memorial>> memories({int limit = 100}) async => memoryList;
+  Future<List<Memorial>> memories({int limit = 200}) async => memoryList;
 
   @override
   Future<Map<String, dynamic>> setTogetherSince(String date) async => {'togetherSince': date};
@@ -738,6 +744,41 @@ void main() {
 
     expect(find.text('收到 5 颗星'), findsOneWidget);
     expect(find.text('「今天辛苦啦」'), findsOneWidget);
+    // 页面展示按北京时间：UTC 本地 DateTime(2026,11,28,1,30) 视为绝对时刻
+    expect(find.text(formatMonthDayTime(DateTime(2026, 11, 28, 1, 30))), findsOneWidget);
+  });
+
+  testWidgets('小纸条：只有照片没有文字时不显示「没有留言」占位', (tester) async {
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final api = FakeApi('user-a')
+      ..giftsReceived = [
+        Gift(id: 'g3', fromId: 'user-b', toId: 'user-a', amount: 3,
+             photoUrl: 'http://test/gift.jpg', createdAt: DateTime.utc(2026, 11, 28, 1, 30)),
+      ];
+    await tester.pumpWidget(harness(const NotesPage(), api));
+    await tester.pumpAndSettle();
+
+    expect(find.text('收到 3 颗星'), findsOneWidget);
+    expect(find.text('（没有留言）'), findsNothing);
+    expect(find.byType(Image), findsOneWidget);
+  });
+
+  testWidgets('小纸条：模型解析保留 photoUrl，旧数据为 null', (tester) async {
+    final withPhoto = Gift.fromJson({
+      'id': 'g4', 'fromId': 'user-b', 'toId': 'user-a', 'amount': 2,
+      'note': '晚安', 'photoUrl': 'http://47.116.23.114/media/abc.jpg',
+      'createdAt': '2026-12-21T16:12:00.000Z',
+    });
+    expect(withPhoto.photoUrl, 'http://47.116.23.114/media/abc.jpg');
+    final legacy = Gift.fromJson({
+      'id': 'g5', 'fromId': 'user-b', 'toId': 'user-a', 'amount': 1,
+      'note': null, 'createdAt': '2026-12-21T16:12:00.000Z',
+    });
+    expect(legacy.photoUrl, isNull);
   });
 
   testWidgets('小纸条：没有留言时显示占位，不显示空引号', (tester) async {
@@ -852,6 +893,104 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('一个拥抱'), findsOneWidget);
     expect(find.text('洗碗'), findsOneWidget);
+  });
+
+  testWidgets('回忆相册：四个分类 Tab 过滤，全部分类显示来源角标', (tester) async {
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final api = FakeApi('user-a')
+      ..memoryList = [
+        Memorial(kind: 'redemption', id: 'r1', photoUrl: 'http://test/a.jpg', title: '一个拥抱', note: '抱抱', at: DateTime.utc(2026, 11, 20, 16), by: 'user-b', byName: '媛'),
+        Memorial(kind: 'task', id: 't1', photoUrl: 'http://test/b.jpg', title: '洗碗', content: '把碗和锅都洗干净', note: '洗好了', at: DateTime.utc(2026, 11, 21, 16), by: 'user-a', byName: '杰'),
+        Memorial(kind: 'gift', id: 'g1', photoUrl: 'http://test/c.jpg', title: '杰 的小纸条', note: '今天也辛苦啦', at: DateTime.utc(2026, 11, 22, 16), by: 'user-a', byName: '杰'),
+      ];
+    await tester.pumpWidget(harness(const MemoriesPage(), api));
+    await tester.pumpAndSettle();
+
+    // 默认全部：三张都在；每个来源各有一个角标（Tab 里还有一个同名标签，所以是 2 个）
+    expect(find.text('兑换'), findsNWidgets(2));
+    expect(find.text('任务'), findsNWidgets(2));
+    expect(find.text('小纸条'), findsNWidgets(2));
+    expect(find.text('洗碗'), findsOneWidget);
+    expect(find.text('一个拥抱'), findsOneWidget);
+    expect(find.text('杰 的小纸条'), findsOneWidget);
+
+    // 切到兑换：任务和纸条消失，且分类内不重复显示角标
+    await tester.tap(find.widgetWithText(Tab, '兑换'));
+    await tester.pumpAndSettle();
+    expect(find.text('一个拥抱'), findsOneWidget);
+    expect(find.text('洗碗'), findsNothing);
+    expect(find.text('杰 的小纸条'), findsNothing);
+    expect(find.text('兑换'), findsOneWidget, reason: '分类 Tab 内不再重复角标');
+
+    // 切到任务
+    await tester.tap(find.widgetWithText(Tab, '任务'));
+    await tester.pumpAndSettle();
+    expect(find.text('洗碗'), findsOneWidget);
+    expect(find.text('一个拥抱'), findsNothing);
+
+    // 切到小纸条
+    await tester.tap(find.widgetWithText(Tab, '小纸条'));
+    await tester.pumpAndSettle();
+    expect(find.text('杰 的小纸条'), findsOneWidget);
+    expect(find.text('洗碗'), findsNothing);
+  });
+
+  testWidgets('回忆相册：任务详情显示任务内容与附言，小纸条显示写的话，日期按北京时间', (tester) async {
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final api = FakeApi('user-a')
+      ..memoryList = [
+        Memorial(kind: 'task', id: 't1', photoUrl: 'http://test/b.jpg', title: '洗碗', content: '把碗和锅都洗干净', note: '洗好了', at: DateTime.utc(2026, 11, 21, 16), by: 'user-a', byName: '杰'),
+        Memorial(kind: 'gift', id: 'g1', photoUrl: 'http://test/c.jpg', title: '杰 的小纸条', note: '今天也辛苦啦', at: DateTime.utc(2026, 11, 22, 16), by: 'user-a', byName: '杰'),
+      ];
+    await tester.pumpWidget(harness(const MemoriesPage(), api));
+    await tester.pumpAndSettle();
+
+    // 点开任务卡片
+    await tester.tap(find.text('洗碗'));
+    await tester.pumpAndSettle();
+    expect(find.text('任务内容'), findsOneWidget);
+    expect(find.text('把碗和锅都洗干净'), findsOneWidget);
+    expect(find.text('提交附言'), findsOneWidget);
+    expect(find.text('「洗好了」'), findsOneWidget);
+    expect(find.text('2026 年 11 月 22 日 · 杰'), findsOneWidget, reason: 'UTC 16:00 应为北京时间次日');
+    await tester.tap(find.text('关闭'));
+    await tester.pumpAndSettle();
+
+    // 点开小纸条卡片
+    await tester.tap(find.text('杰 的小纸条'));
+    await tester.pumpAndSettle();
+    expect(find.text('小纸条上写的'), findsOneWidget);
+    expect(find.text('「今天也辛苦啦」'), findsOneWidget);
+    await tester.tap(find.text('关闭'));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('回忆相册：各分类空状态', (tester) async {
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final api = FakeApi('user-a');
+    await tester.pumpWidget(harness(const MemoriesPage(), api));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(Tab, '兑换'));
+    await tester.pumpAndSettle();
+    expect(find.text('还没有兑换照片'), findsOneWidget);
+    await tester.tap(find.widgetWithText(Tab, '任务'));
+    await tester.pumpAndSettle();
+    expect(find.text('还没有任务照片'), findsOneWidget);
+    await tester.tap(find.widgetWithText(Tab, '小纸条'));
+    await tester.pumpAndSettle();
+    expect(find.text('还没有带照片的小纸条'), findsOneWidget);
   });
 
   testWidgets('回忆相册窄屏 320 不溢出', (tester) async {

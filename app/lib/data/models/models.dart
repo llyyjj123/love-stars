@@ -138,6 +138,7 @@ class Gift {
   final String toId;
   final int amount;
   final String? note;
+  final String? photoUrl;
   final DateTime createdAt;
 
   const Gift({
@@ -146,6 +147,7 @@ class Gift {
     required this.toId,
     required this.amount,
     this.note,
+    this.photoUrl,
     required this.createdAt,
   });
 
@@ -155,6 +157,7 @@ class Gift {
         toId: j['toId'] as String,
         amount: (j['amount'] as num).toInt(),
         note: j['note'] as String?,
+        photoUrl: j['photoUrl'] as String?,
         createdAt: DateTime.parse(j['createdAt'] as String),
       );
 }
@@ -220,13 +223,18 @@ class Redemption {
   bool get isPending => status == 'pending';
 }
 
-/// 回忆相册的一条：兑现照片或任务提交照片
+/// 回忆相册的一条：兑现照片、任务提交照片或带图小纸条
 class Memorial {
-  final String kind; // redemption | task
+  final String kind; // redemption | task | gift
   final String id;
   final String photoUrl;
   final String title;
+
+  /// 留言/附图文字：兑现留言、任务提交附言、小纸条文字
   final String? note;
+
+  /// 任务类记录的任务内容（description）；兑换和小纸条为 null
+  final String? content;
   final DateTime at;
   final String by;
   final String byName;
@@ -237,6 +245,7 @@ class Memorial {
     required this.photoUrl,
     required this.title,
     this.note,
+    this.content,
     required this.at,
     required this.by,
     required this.byName,
@@ -248,9 +257,9 @@ class Memorial {
         photoUrl: j['photoUrl'] as String,
         title: j['title'] as String? ?? '',
         note: j['note'] as String?,
+        content: j['content'] as String?,
         at: DateTime.parse(j['at'] as String),
         by: j['by'] as String? ?? '',
         byName: j['byName'] as String? ?? '',
       );
 }
-

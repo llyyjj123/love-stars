@@ -161,7 +161,7 @@ class ProfilePage extends ConsumerWidget {
             padding: EdgeInsets.zero,
             child: Column(
               children: [
-                _menuItem(context, AppIcons.stickyNote, '小纸条', '送星星时写下的话', '/me/notes'),
+                _menuItem(context, AppIcons.stickyNote, '小纸条', '送星星时写下的话或照片', '/me/notes'),
                 const Divider(height: 1, color: AppColors.soft),
                 _menuItem(context, AppIcons.receiptLong, '星星账本', '每一颗都有来处', '/me/ledger'),
                 const Divider(height: 1, color: AppColors.soft),
