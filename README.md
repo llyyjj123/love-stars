@@ -118,7 +118,7 @@
 | pg | **8.23.1** | PostgreSQL 驱动（adapter 底层） | — |
 | dotenv | **18.0.10** | 读取 `server/.env` | `main.ts` 顶部 `import 'dotenv/config'`，显式环境变量优先 |
 | node:http | 内置 | HTTP 服务，**不引 Express/NestJS** | 两个人用，路由表 30 行就够 |
-| PostgreSQL | **17.2**（本地）/ **14.24**（云端） | 关系库，事务 + 行锁保证账本正确 | 需要 `SELECT … FOR UPDATE`（9.5+ 均支持），实测 14 与 17 |
+| PostgreSQL | **17.2**（本地）/ **14.25**（云端） | 关系库，事务 + 行锁保证账本正确 | 需要 `SELECT … FOR UPDATE`（9.5+ 均支持），实测 14 与 17 |
 | WebSocket | 手写 RFC 6455 | 实时推送 | 只实现握手 / 文本帧 / ping-pong / close |
 | Server酱 | 外部 HTTP 服务 | 微信推送（可选） | 每个 SendKey 5 条/天；未配置时整体关闭 |
 
@@ -140,10 +140,10 @@
 
 | 项 | 选型 |
 | --- | --- |
-| 服务器 | 阿里云 ECS，2 vCPU / 1.6 GB / 40 GB，Ubuntu 22.04 |
+| 服务器 | 阿里云轻量应用服务器，2 vCPU / 2 GiB / 40 GB，Ubuntu 22.04（公网 IP `39.106.134.149`） |
 | 进程管理 | systemd（`love-stars.service`，开机自启，崩溃 3 秒后重启） |
-| 端口 | 云端 80（安全组未开 3000）；本地 3000 |
-| 数据库 | 云端 PostgreSQL 14.24 只监听 127.0.0.1:5432 |
+| 端口 | 云端 80（轻量防火墙入方向放行 22/80/443，8080 与 8000-8010 预留；3000 不对外）；本地 3000 |
+| 数据库 | 云端 PostgreSQL 14.25 只监听 127.0.0.1:5432 |
 | 媒体 | 本地文件系统 `/opt/love-stars/data/media`，文件名是内容哈希，不可枚举 |
 
 ---
@@ -216,7 +216,7 @@ love/
 | 依赖 | 最低要求 | 本项目实测 | 说明 |
 | --- | --- | --- | --- |
 | Node.js | 20.19 / 22.12 / 24 | 24.15.0 | 低于 20.19 时 Prisma 7 直接报错 |
-| PostgreSQL | 14 | 17.2（本地）/ 14.24（云端） | 本地跑在 **5433**，避开默认 5432 |
+| PostgreSQL | 14 | 17.2（本地）/ 14.25（云端） | 本地跑在 **5433**，避开默认 5432 |
 | Flutter SDK | 3.27 | 3.50.1 | `pubspec.yaml` 要求 Dart `^3.14.0` |
 | JDK | 17 | 17.0.21 | Android 构建；JDK 8 无法编译 |
 
@@ -352,7 +352,7 @@ D:\learn\pgsql\pgsql\bin\psql.exe -h 127.0.0.1 -p 5433 -U postgres -d love_stars
 | `EADDRINUSE 3000` | 端口被占 | `netstat -ano \| findstr :3000` → `taskkill /PID <pid> /F` |
 | `Cannot find module '…dist/src/main.js'` | 没编译 | `cd server && npx tsc -p tsconfig.json` |
 | `P1001: Can't reach database server` | `DATABASE_URL` 写错 | 本地应是 `postgresql://postgres@127.0.0.1:5433/love_stars?schema=public` |
-| `TypeError: (0, Pt.styleText) is not a function` | Node 版本过低（云端常见） | 用 Node 22+：`export PATH=/opt/node22/bin:$PATH` |
+| `TypeError: (0, Pt.styleText) is not a function` | Node 版本过低（Prisma 7 要求 ^20.19/^22.12/>=24） | 新服务器已用 NodeSource 装 Node 22 到 `/usr/bin/node`；旧 ECS 才需要 `export PATH=/opt/node22/bin:$PATH` |
 | `password authentication failed` | 口令变了 | 检查 `DATABASE_URL` 里的用户与口令 |
 
 ### 测试异常
