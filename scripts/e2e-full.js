@@ -172,7 +172,9 @@ async function main() {
   eq((await api('/wallet', { token: ta })).body.data.balance, balA0 - 3, '发布方不重复扣星');
 
   const done = await api('/tasks?scope=done', { token: ta });
-  const inDone = (done.body?.data ?? []).some((t) => t.id === tid);
+  // scope=done 已改为分页结构 { items, nextCursor, total }
+  const doneItems = Array.isArray(done.body?.data) ? done.body.data : (done.body?.data?.items ?? []);
+  const inDone = doneItems.some((t) => t.id === tid);
   eq(inDone, true, '★ 归档在 scope=done 里（App 可点开）');
   const archived = await api('/tasks/' + tid, { token: ta });
   eq(archived.body?.data?.submitNote, '碗洗好了，锅也刷了', '★ 归档任务详情仍能看到提交内容');
@@ -223,6 +225,26 @@ async function main() {
   const recvList = await api('/gifts?scope=received', { token: tb });
   eq((recvList.body?.data ?? []).some((g) => g.note === '今天辛苦啦'), true, '对方「我收到的」能看到');
 
+  // 小纸条带照片：上传 → 随礼物发送 → 对方列表/回忆相册都能看到
+  const giftPhoto = await uploadPng(ta);
+  if (giftPhoto) {
+    const g2 = await api('/gifts', { method: 'POST', token: ta, idem: 'e2e-gift-photo-' + Date.now(), body: { amount: 1, note: '看这个', photoUrl: giftPhoto } });
+    eq(g2.body?.data?.gift?.photoUrl, giftPhoto, '小纸条照片已保存');
+    const recv2 = await api('/gifts?scope=received', { token: tb });
+    eq((recv2.body?.data ?? []).some((g) => g.photoUrl === giftPhoto), true, '照片小纸条出现在对方收到的列表');
+    // 只有照片、没有文字
+    const g3 = await api('/gifts', { method: 'POST', token: ta, idem: 'e2e-gift-photo-only-' + Date.now(), body: { amount: 1, photoUrl: giftPhoto } });
+    eq(g3.body?.data?.gift?.note ?? null, null, '允许只发照片不写字');
+    // 外站链接必须被拒
+    const foreign = await api('/gifts', { method: 'POST', token: ta, body: { amount: 1, photoUrl: 'https://example.com/x.jpg' } });
+    eq(foreign.body?.error?.code, 'GIFT_PHOTO_INVALID', '小纸条外站照片被拒');
+    const mem = await api('/memories', { token: tb });
+    eq((mem.body?.data ?? []).some((m) => m.kind === 'gift' && m.photoUrl === giftPhoto), true, '照片小纸条进入回忆相册');
+    eq((mem.body?.data ?? []).filter((m) => m.kind === 'gift').every((m) => m.photoUrl), true, '纯文字小纸条不进相册');
+  } else {
+    bad('小纸条照片上传失败');
+  }
+
   const zero = await api('/gifts', { method: 'POST', token: ta, body: { amount: 0 } });
   eq(zero.body?.error?.code, 'GIFT_AMOUNT_INVALID', '送 0 颗被拒');
   const neg = await api('/gifts', { method: 'POST', token: ta, body: { amount: -5 } });
@@ -262,7 +284,8 @@ async function main() {
       eq(ff.body?.data?.fulfillNote, '抱抱送到', '兑现留言已保存');
 
       const mine = await api('/redemptions?scope=mine', { token: tb });
-      const r2 = (mine.body?.data ?? []).find((r) => r.id === rid);
+      const mineItems = Array.isArray(mine.body?.data) ? mine.body.data : (mine.body?.data?.items ?? []);
+      const r2 = mineItems.find((r) => r.id === rid);
       eq(r2?.photoUrl, fp, '兑换方能看到兑现照片');
       eq(r2?.fulfillNote, '抱抱送到', '兑换方能看到兑现留言');
     } else {

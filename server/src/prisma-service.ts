@@ -152,10 +152,10 @@ export class PrismaService {
     });
   }
 
-  /** 回忆相册：兑现照片 + 任务提交照片，按时间倒序 */
+  /** 回忆相册：兑现照片 + 任务提交照片 + 小纸条照片，按时间倒序 */
   async memories(limit = 100) {
     const take = Math.min(200, Math.max(1, limit));
-    const [rds, tks] = await Promise.all([
+    const [rds, tks, gfs] = await Promise.all([
       this.prisma.redemption.findMany({
         where: { photoUrl: { not: null }, status: 'fulfilled' },
         orderBy: { fulfilledAt: 'desc' },
@@ -168,17 +168,29 @@ export class PrismaService {
         take,
         include: { assignee: { select: { displayName: true } } },
       }),
+      // 小纸条照片（送星星时附的图）；纯文字小纸条只留在小纸条页，不进相册
+      this.prisma.gift.findMany({
+        where: { photoUrl: { not: null } },
+        orderBy: { createdAt: 'desc' },
+        take,
+        include: { from: { select: { displayName: true } } },
+      }),
     ]);
     const list = [
       ...rds.map((r) => ({
         kind: 'redemption', id: r.id, photoUrl: r.photoUrl as string,
-        title: r.itemName, note: r.fulfillNote ?? null,
+        title: r.itemName, note: r.fulfillNote ?? null, content: null,
         at: r.fulfilledAt ?? r.createdAt, by: r.fulfillBy, byName: r.fulfiller.displayName,
       })),
       ...tks.map((t) => ({
         kind: 'task', id: t.id, photoUrl: t.submitPhotoUrl as string,
-        title: t.title, note: t.submitNote ?? null,
+        title: t.title, note: t.submitNote ?? null, content: t.description ?? null,
         at: t.submittedAt ?? t.createdAt, by: t.assigneeId, byName: t.assignee.displayName,
+      })),
+      ...gfs.map((g) => ({
+        kind: 'gift', id: g.id, photoUrl: g.photoUrl as string,
+        title: g.from.displayName + ' 的小纸条', note: g.note ?? null, content: null,
+        at: g.createdAt, by: g.fromId, byName: g.from.displayName,
       })),
     ];
     list.sort((a, b) => b.at.getTime() - a.at.getTime());
@@ -859,7 +871,7 @@ export class PrismaService {
    * 送星星：账户之间划转，不发行、不销毁。
    * 所以 SUM(balance) 仍是 0，"只有签到和任务能发星"的封闭发行口也没被打开。
    */
-  async sendGift(fromId: string, toId: string, amount: number, note?: string) {
+  async sendGift(fromId: string, toId: string, amount: number, note?: string, photoUrl?: string) {
     if (fromId === toId) throw new AppError('GIFT_NOT_ALLOWED', 'cannot gift yourself');
     if (!Number.isInteger(amount) || amount <= 0) throw new AppError('GIFT_AMOUNT_INVALID');
     if (note && note.length > GIFT.noteMaxLength) throw new AppError('GIFT_NOTE_TOO_LONG');
@@ -876,7 +888,11 @@ export class PrismaService {
       if (sentToday + amount > GIFT.dailyLimit) throw new AppError('GIFT_DAILY_LIMIT');
 
       const gift = await tx.gift.create({
-        data: { fromId, toId, amount, note: note?.trim() ? note.trim() : null },
+        data: {
+          fromId, toId, amount,
+          note: note?.trim() ? note.trim() : null,
+          photoUrl: photoUrl ?? null,
+        },
       });
 
       // 余额不足时这里抛 STARS_INSUFFICIENT，整笔回滚

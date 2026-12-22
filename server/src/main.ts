@@ -36,6 +36,7 @@ const STATUS: Record<string, number> = {
   STARS_INSUFFICIENT: 409, CHECKIN_ALREADY_DONE: 409,
   TASK_NOT_FOUND: 404, TASK_ILLEGAL_TRANSITION: 409, TASK_NOT_ALLOWED: 403, TASK_CANNOT_CONFIRM_OWN: 403, TASK_REWARD_INVALID: 400,
   TASK_ALREADY_SUBMITTED: 409, GIFT_AMOUNT_INVALID: 400, GIFT_DAILY_LIMIT: 429, GIFT_NOT_ALLOWED: 403, GIFT_NOTE_TOO_LONG: 400,
+  GIFT_PHOTO_INVALID: 400,
   ITEM_NOT_FOUND: 404, ITEM_NOT_LISTED: 409, ITEM_PRICE_INVALID: 409,
   REDEMPTION_NOT_FOUND: 404, REDEMPTION_NOT_ALLOWED: 403, REDEMPTION_QTY_INVALID: 400,
   REDEMPTION_PHOTO_REQUIRED: 400, REDEMPTION_ALREADY_FULFILLED: 409, REDEMPTION_NOTE_TOO_LONG: 400,
@@ -146,6 +147,15 @@ function ownPhotoUrl(value: unknown): string {
     throw Object.assign(new Error('photo must be uploaded through /media'), { code: 'REDEMPTION_PHOTO_REQUIRED' });
   }
   return root + '/' + name;
+}
+
+/** 小纸条照片校验：与兑现照片同一套媒体校验，但错误码用礼物专属的。 */
+function ownGiftPhoto(value: unknown): string {
+  try {
+    return ownPhotoUrl(value);
+  } catch {
+    throw Object.assign(new Error('photo must be uploaded through /media'), { code: 'GIFT_PHOTO_INVALID' });
+  }
 }
 
 const USERS = [
@@ -573,7 +583,9 @@ const server = createServer(async (req, res) => {
       // 不在这里截断：交给服务层校验并返回 GIFT_NOTE_TOO_LONG，
       // 否则用户写了 300 字会被静默砍成 100 字，以为发全了。
       const note = b.note ? String(b.note) : undefined;
-      const r = await svc.sendGift(me, partnerOf(me), amount, note);
+      // 照片可选：有就必须是本服务 /media 传上去的，不接受任意外链
+      const photoUrl = b.photoUrl ? ownGiftPhoto(b.photoUrl) : undefined;
+      const r = await svc.sendGift(me, partnerOf(me), amount, note, photoUrl);
       if (key) idem.set(key, r);
       notifier.fire(
         partnerOf(me),
@@ -582,6 +594,7 @@ const server = createServer(async (req, res) => {
           '**' + amount + ' 颗星星** 已经到你账上啦',
           '',
           note ? '小纸条：' + note : '',
+          photoUrl ? '（还附了一张照片，打开 App 看看）' : '',
           '',
           '打开 App 看看吧。',
         ].filter(Boolean).join('\n'),

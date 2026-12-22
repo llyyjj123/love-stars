@@ -414,6 +414,42 @@ async function main() {
     if (tooMuch.status === 409 || tooMuch.status === 429) ok('over-limit rejected (' + tooMuch.status + ')');
     else bad('over-limit should be rejected, got ' + tooMuch.status);
 
+    // 小纸条附照片：上传一张 1x1 PNG 后随礼物发出
+    const png2 = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+      'base64',
+    );
+    const b2 = '----smokegift' + Date.now();
+    const h2 = Buffer.from(
+      '--' + b2 + '\r\n' +
+      'Content-Disposition: form-data; name="photo"; filename="g.png"\r\n' +
+      'Content-Type: image/png\r\n\r\n',
+    );
+    const t2 = Buffer.from('\r\n--' + b2 + '--\r\n');
+    const up2 = await fetch(BASE + '/media', {
+      method: 'POST',
+      headers: { authorization: 'Bearer ' + ta, 'content-type': 'multipart/form-data; boundary=' + b2 },
+      body: Buffer.concat([h2, png2, t2]),
+    });
+    const giftPhotoUrl = (await up2.json())?.data?.url;
+    if (giftPhotoUrl) {
+      const gp = await api('/gifts', {
+        method: 'POST', token: ta, body: { amount: 1, note: 'photo smoke', photoUrl: giftPhotoUrl },
+        idem: 'smoke-gift-photo-' + Date.now(),
+      });
+      if (gp.body?.data?.gift?.photoUrl === giftPhotoUrl) ok('gift with photo saved');
+      else bad('gift photo not saved', JSON.stringify(gp.body));
+      const rl = await api('/gifts?scope=received', { token: tb });
+      if ((rl.body?.data ?? []).some((x) => x.photoUrl === giftPhotoUrl)) ok('photo gift visible to receiver');
+      else bad('photo gift missing in received list');
+      const mem = await api('/memories', { token: tb });
+      if ((mem.body?.data ?? []).some((m) => m.kind === 'gift' && m.photoUrl === giftPhotoUrl)) ok('photo gift in memories');
+      else bad('photo gift missing in memories');
+      const badPhoto = await api('/gifts', { method: 'POST', token: ta, body: { amount: 1, photoUrl: 'https://example.com/x.jpg' } });
+      if (badPhoto.status === 400 && badPhoto.body?.error?.code === 'GIFT_PHOTO_INVALID') ok('foreign gift photo rejected (400)');
+      else bad('foreign gift photo should be rejected', JSON.stringify(badPhoto));
+    } else bad('gift photo upload failed');
+
     const rec0 = await api('/reconcile', { token: ta });
     if (rec0.body?.data?.sum === 0) ok('sum still 0 after gift');
     else bad('gift broke ledger invariant');

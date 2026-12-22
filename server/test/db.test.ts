@@ -531,6 +531,23 @@ test('送星星：留言超长被拒，写 outbox 给收礼人', async () => {
   assert.equal(after, before + 1);
 });
 
+test('小纸条：可附一张照片，写进 Gift 并随列表返回', async () => {
+  await seed();
+  await svc.sendGift('user-a', 'user-b', 2, '看这个', 'http://127.0.0.1:3000/media/cccccccccccccccc.jpg');
+  await svc.sendGift('user-a', 'user-b', 1);
+  const sent = await svc.listGifts('user-a', 'sent');
+  assert.equal(sent.length, 2);
+  const withPhoto = sent.find((g) => g.photoUrl);
+  assert.equal(withPhoto?.photoUrl, 'http://127.0.0.1:3000/media/cccccccccccccccc.jpg');
+  assert.equal(withPhoto?.note, '看这个');
+  // 允许只有照片没有文字
+  await svc.sendGift('user-b', 'user-a', 1, undefined, 'http://127.0.0.1:3000/media/dddddddddddddddd.jpg');
+  const received = await svc.listGifts('user-a', 'received');
+  const purePhoto = received.find((g) => g.photoUrl === 'http://127.0.0.1:3000/media/dddddddddddddddd.jpg');
+  assert.ok(purePhoto, '纯照片小纸条也要能查到');
+  assert.equal(purePhoto?.note, null);
+});
+
 test('小纸条：送出和收到的列表都按时间倒序', async () => {
   const sent = await svc.listGifts('user-a', 'sent');
   const received = await svc.listGifts('user-a', 'received');
@@ -711,27 +728,39 @@ test('本周小结：确认完成的任务计入 tasksDone', async () => {
   assert.equal(s.tasksDone, 1, '执行人视角的任务完成数');
 });
 
-test('回忆相册：兑现照片与任务提交照片合并，按时间倒序', async () => {
+test('回忆相册：兑现照片 + 任务提交照片 + 小纸条照片合并，按时间倒序', async () => {
   await seed();
   const rd = await svc.redeem('user-a', 'hug', 1, 'user-b');
   await svc.fulfill(rd.id, 'user-b', 'http://127.0.0.1:3000/media/aaaaaaaaaaaaaaaa.jpg', '抱抱');
 
-  const pub = await svc.publishTask('user-a', 'user-b', '洗碗', 3);
+  const pub = await svc.publishTask('user-a', 'user-b', '洗碗', 3, null, '把碗和锅都洗干净');
   await svc.taskAction(pub.id, 'user-b', 'accept');
   await svc.taskAction(pub.id, 'user-b', 'submit', {
     photoUrl: 'http://127.0.0.1:3000/media/bbbbbbbbbbbbbbbb.jpg',
     note: '洗好了',
   });
 
+  await svc.sendGift('user-a', 'user-b', 2, '今天也辛苦啦', 'http://127.0.0.1:3000/media/cccccccccccccccc.jpg');
+  // 纯文字小纸条不进回忆相册
+  await svc.sendGift('user-a', 'user-b', 1, '只有文字');
+
   const mem = await svc.memories();
-  assert.equal(mem.length, 2);
+  assert.equal(mem.length, 3);
   const kinds = mem.map((m) => m.kind).sort();
-  assert.deepEqual(kinds, ['redemption', 'task']);
+  assert.deepEqual(kinds, ['gift', 'redemption', 'task']);
   for (const m of mem) {
     assert.ok(m.photoUrl.startsWith('http'), '必须有照片');
     assert.ok(m.title, '必须有标题');
     assert.ok(m.byName, '必须有上传者昵称');
   }
-  // 倒序：task 后提交，应排在前面
+  const taskMem = mem.find((m) => m.kind === 'task');
+  assert.equal(taskMem?.content, '把碗和锅都洗干净', '任务类要带任务内容');
+  assert.equal(taskMem?.note, '洗好了');
+  const giftMem = mem.find((m) => m.kind === 'gift');
+  assert.equal(giftMem?.note, '今天也辛苦啦', '小纸条类要带写的文字');
+  assert.equal(giftMem?.title, '杰 的小纸条');
+  // 倒序：gift 最后创建，应排在最前
+  assert.equal(mem[0].kind, 'gift');
   assert.ok(mem[0].at.getTime() >= mem[1].at.getTime());
+  assert.ok(mem[1].at.getTime() >= mem[2].at.getTime());
 });
