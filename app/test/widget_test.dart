@@ -770,10 +770,10 @@ void main() {
   testWidgets('小纸条：模型解析保留 photoUrl，旧数据为 null', (tester) async {
     final withPhoto = Gift.fromJson({
       'id': 'g4', 'fromId': 'user-b', 'toId': 'user-a', 'amount': 2,
-      'note': '晚安', 'photoUrl': 'http://47.116.23.114/media/abc.jpg',
+      'note': '晚安', 'photoUrl': 'http://39.106.134.149/media/abc.jpg',
       'createdAt': '2026-12-21T16:12:00.000Z',
     });
-    expect(withPhoto.photoUrl, 'http://47.116.23.114/media/abc.jpg');
+    expect(withPhoto.photoUrl, 'http://39.106.134.149/media/abc.jpg');
     final legacy = Gift.fromJson({
       'id': 'g5', 'fromId': 'user-b', 'toId': 'user-a', 'amount': 1,
       'note': null, 'createdAt': '2026-12-21T16:12:00.000Z',
