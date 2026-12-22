@@ -409,7 +409,26 @@ void main() {
     expect(find.text('+1'), findsOneWidget);
     expect(find.text('-3'), findsOneWidget);
     expect(find.text('+20'), findsOneWidget);
+    // 服务端返回 UTC，界面固定按北京时间展示：16:12Z → 次日 00:12
+    expect(find.text('11 月 26 日 08:00'), findsOneWidget, reason: '账本时间必须换算成北京时间');
+    expect(find.text('11 月 25 日 18:00'), findsOneWidget);
     expect(find.text('没有更多了'), findsOneWidget, reason: 'nextCursor 为 null 时不显示"加载更多"');
+  });
+
+  testWidgets('账本页：UTC 凌晨记录按北京时间跨天显示', (tester) async {
+    final api = FakeApi('user-a')
+      ..ledgerPages = [
+        {
+          'items': [
+            {'id': '9', 'type': 'checkin', 'memo': '签到 2026-12-22', 'delta': 1, 'balanceAfter': 21, 'createdAt': '2026-12-21T16:12:00.000Z'},
+          ],
+          'nextCursor': null,
+        },
+      ];
+    await tester.pumpWidget(harness(const LedgerPage(), api));
+    await tester.pumpAndSettle();
+    expect(find.text('12 月 22 日 00:12'), findsOneWidget);
+    expect(find.text('12 月 21 日 16:12'), findsNothing);
   });
 
   testWidgets('账本页：空记录显示引导文案，不显示空白', (tester) async {

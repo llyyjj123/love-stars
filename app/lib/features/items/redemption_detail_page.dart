@@ -5,6 +5,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../core/nav.dart';
 import '../../core/network/api_client.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/time_format.dart';
 import '../../data/models/models.dart';
 import '../../data/providers/providers.dart';
 import '../../widgets/app_card.dart';
@@ -95,7 +96,7 @@ class RedemptionDetailPage extends ConsumerWidget {
                                   Text(r.itemName, style: AppText.title),
                                   const SizedBox(height: 3),
                                   Text(
-                                    '${r.createdAt.month} 月 ${r.createdAt.day} 日兑换 · ${r.quantity} 件',
+                                    '${formatMonthDay(r.createdAt)}兑换 · ${r.quantity} 件',
                                     style: AppText.caption,
                                   ),
                                 ],
@@ -228,7 +229,7 @@ class RedemptionDetailPage extends ConsumerWidget {
                                 padding:
                                     const EdgeInsets.only(top: 8, left: 4),
                                 child: Text(
-                                  '兑现于 ${r.fulfilledAt!.month} 月 ${r.fulfilledAt!.day} 日',
+                                  '兑现于 ${formatMonthDay(r.fulfilledAt!)}',
                                   style: AppText.caption,
                                 ),
                               ),

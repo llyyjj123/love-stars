@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/mascot.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/time_format.dart';
 import '../../widgets/app_icon.dart';
 import '../../data/models/models.dart';
 import '../../data/providers/providers.dart';
@@ -814,7 +815,7 @@ class _FulfilledTab extends ConsumerWidget {
                           Text(
                             r.fulfilledAt == null
                                 ? '已兑现'
-                                : '${r.fulfilledAt!.month} 月 ${r.fulfilledAt!.day} 日兑现',
+                                : '${formatMonthDay(r.fulfilledAt!)}兑现',
                             style: AppText.caption,
                           ),
                         ],
@@ -922,7 +923,7 @@ class _RecordsTab extends ConsumerWidget {
                         Text(r.itemName, style: AppText.bodyBold),
                         const SizedBox(height: 2),
                         Text(
-                          '${r.createdAt.month} 月 ${r.createdAt.day} 日 · ${r.isPending ? "待兑现" : "已兑现"}',
+                          '${formatMonthDay(r.createdAt)} · ${r.isPending ? "待兑现" : "已兑现"}',
                           style: AppText.caption,
                         ),
                       ],

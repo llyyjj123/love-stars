@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/mascot.dart';
 import '../../core/nav.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/time_format.dart';
 import '../../data/models/models.dart';
 import '../../data/providers/providers.dart';
 import '../../widgets/app_card.dart';
@@ -188,9 +189,5 @@ class _NotesPageState extends ConsumerState<NotesPage>
     );
   }
 
-  String _fmt(DateTime t) {
-    final l = t.toLocal();
-    String two(int v) => v.toString().padLeft(2, '0');
-    return '${l.month} 月 ${l.day} 日 ${two(l.hour)}:${two(l.minute)}';
-  }
+  String _fmt(DateTime t) => formatMonthDayTime(t);
 }

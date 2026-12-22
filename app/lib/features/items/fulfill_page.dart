@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../core/nav.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/time_format.dart';
 import '../../data/models/models.dart';
 import '../../data/providers/providers.dart';
 import '../../widgets/app_card.dart';
@@ -185,7 +186,7 @@ class _FulfillPageState extends ConsumerState<FulfillPage> {
                         children: [
                           Text(r.itemName, style: AppText.headline),
                           Text(
-                            '${r.createdAt.month} 月 ${r.createdAt.day} 日 · 已等待 ${_ago(r.createdAt)}',
+                            '${formatMonthDay(r.createdAt)} · 已等待 ${_ago(r.createdAt)}',
                             style: AppText.caption,
                           ),
                         ],

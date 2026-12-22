@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../core/nav.dart';
+import '../../core/time_format.dart';
 import '../../core/theme/tokens.dart';
 import '../../widgets/app_icon.dart';
 import '../../data/models/models.dart';
@@ -734,12 +735,8 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage> {
 
   /// 完成详情：谁提交的、什么时候提交、谁确认的、星星去哪了
   Widget _completionCard(Task t, bool isAssignee, bool isPublisher) {
-    String fmt(DateTime? d) {
-      if (d == null) return '—';
-      final l = d.toLocal();
-      String two(int v) => v.toString().padLeft(2, '0');
-      return '${l.month} 月 ${l.day} 日 ${two(l.hour)}:${two(l.minute)}';
-    }
+    String fmt(DateTime? d) =>
+        d == null ? '—' : formatMonthDayTime(d);
 
     final confirmer = t.confirmedBy == null
         ? '—'

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/nav.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/time_format.dart';
 import '../../data/models/models.dart';
 import '../../data/providers/providers.dart';
 import '../../widgets/app_icon.dart';
@@ -193,6 +194,5 @@ class _MemoryTile extends StatelessWidget {
     );
   }
 
-  String _dateLine(DateTime t) =>
-      '${t.year} 年 ${t.month} 月 ${t.day} 日';
+  String _dateLine(DateTime t) => formatFullDate(t);
 }

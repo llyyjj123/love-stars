@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/nav.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/time_format.dart';
 import '../../data/providers/providers.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/app_icon.dart';
@@ -252,12 +253,7 @@ class _LedgerPageState extends ConsumerState<LedgerPage> {
                       e['memo'].toString() != (_labels[type] ?? type))
                     Text(e['memo'].toString(), style: AppText.caption),
                   if (created != null)
-                    Text(
-                      '${created.month}月${created.day}日 '
-                      '${created.hour.toString().padLeft(2, '0')}:'
-                      '${created.minute.toString().padLeft(2, '0')}',
-                      style: AppText.caption,
-                    ),
+                    Text(formatMonthDayTime(created), style: AppText.caption),
                 ],
               ),
             ),
